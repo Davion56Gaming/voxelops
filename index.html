@@ -1,1075 +1,1484 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Rabbit & Wolf Ecosystem Simulation (60 FPS - v6)</title>
-<style>
-  :root {
-    --bg: #0f172a;
-    --panel: #1e293b;
-    --border: #334155;
-    --text: #f8fafc;
-    --muted: #94a3b8;
-    --accent: #38bdf8;
-    --hunt: #ef4444;
-    --mate: #ec4899;
-    --green: #22c55e;
-    --amber: #f59e0b;
-    --orange: #f97316;
-    --baby: #e2e8f0;
-    --child: #94a3b8;
-    --teen: #64748b;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-    padding: 16px;
-    gap: 16px;
-  }
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 12px 20px;
-    gap: 12px;
-  }
-  h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: 0.3px; }
-  .subtitle { font-size: 0.8rem; color: var(--muted); }
-  .controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-  button {
-    background: #334155;
-    color: var(--text);
-    border: 1px solid #475569;
-    padding: 7px 14px;
-    border-radius: 8px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.15s, border-color 0.15s;
-  }
-  button:hover { background: #475569; }
-  button.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
-  button.primary:hover { background: #7dd3fc; }
-  button.active-speed { background: var(--green); color: #052e16; border-color: var(--green); }
-  .main-layout {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 16px;
-    align-items: start;
-  }
-  @media (max-width: 1020px) {
-    .main-layout { grid-template-columns: 1fr; }
-  }
-  .canvas-card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-  }
-  canvas#simCanvas {
-    background: #090d16;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    cursor: crosshair;
-    display: block;
-    max-width: 100%;
-    height: auto;
-  }
-  .legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    font-size: 0.78rem;
-    color: var(--muted);
-    justify-content: center;
-  }
-  .legend-item { display: flex; align-items: center; gap: 5px; }
-  .dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
-  .sidebar {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px 16px;
-  }
-  .card h2 {
-    font-size: 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    color: var(--muted);
-    margin-bottom: 10px;
-  }
-  .phase-banner {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 14px;
-    border-radius: 8px;
-    font-weight: 700;
-    font-size: 0.95rem;
-    margin-bottom: 10px;
-  }
-  .phase-hunt { background: rgba(239, 68, 68, 0.18); border: 1px solid rgba(239, 68, 68, 0.5); color: #fca5a5; }
-  .phase-mate { background: rgba(236, 72, 153, 0.18); border: 1px solid rgba(236, 72, 153, 0.5); color: #f9a8d4; }
-  .progress-bar {
-    width: 100%;
-    height: 8px;
-    background: #0f172a;
-    border-radius: 999px;
-    overflow: hidden;
-  }
-  .progress-fill { height: 100%; width: 0%; transition: width 0.05s linear; }
-  .stats-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-  }
-  .stat-box {
-    background: #0f172a;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 9px 12px;
-  }
-  .stat-label { font-size: 0.72rem; color: var(--muted); margin-bottom: 3px; }
-  .stat-val { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .stat-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
-  canvas#chartCanvas {
-    width: 100%;
-    height: 130px;
-    background: #0f172a;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    display: block;
-  }
-  .inspector {
-    font-size: 0.82rem;
-    line-height: 1.5;
-    color: var(--muted);
-    min-height: 76px;
-  }
-  .inspector strong { color: var(--text); }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Voxel Ops: 3D Block FPS</title>
+    <!-- Tailwind CSS for UI Overlay -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js for 3D Rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Tone.js for Procedural Sound Effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;700;900&display=swap');
+
+        * {
+            user-select: none;
+            -webkit-user-select: none;
+            box-sizing: border-box;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #111827;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .font-pixel {
+            font-family: 'Press Start 2P', monospace;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Crosshair */
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 10;
+            transition: transform 0.08s ease-out;
+        }
+
+        .crosshair-line {
+            position: absolute;
+            background-color: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 0 3px rgba(0,0,0,0.8);
+        }
+
+        .hitmarker {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 24px;
+            height: 24px;
+            transform: translate(-50%, -50%) rotate(45deg);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.1s;
+            z-index: 11;
+        }
+
+        .hitmarker::before, .hitmarker::after {
+            content: '';
+            position: absolute;
+            background-color: #ef4444;
+        }
+        .hitmarker::before { width: 100%; height: 2px; top: 50%; left: 0; margin-top: -1px; }
+        .hitmarker::after { height: 100%; width: 2px; left: 50%; top: 0; margin-left: -1px; }
+
+        /* Damage Vignette */
+        #damage-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            box-shadow: inset 0 0 100px rgba(220, 38, 38, 0);
+            transition: box-shadow 0.2s ease-out;
+            z-index: 5;
+        }
+
+/* Mobile Touch Controls */
+        #mobile-controls {
+            display: none;
+            position: absolute;
+            bottom: 16px;
+            left: 16px;
+            right: 16px;
+            pointer-events: none;
+            z-index: 20;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 12px;
+        }
+
+        body.mobile-mode #mobile-controls {
+            display: flex;
+        }
+
+        #hud-arrow-pad {
+            pointer-events: auto;
+            touch-action: none;
+        }
+
+        .touch-btn {
+            pointer-events: auto;
+            touch-action: none;
+        }
+
+        /* Retro Button Style */
+        .btn-voxel {
+            background: linear-gradient(to bottom, #22c55e, #16a34a);
+            border: 3px solid #14532d;
+            border-bottom-width: 6px;
+            box-shadow: 0 4px 15px rgba(34, 197, 94, 0.4);
+            transition: all 0.1s;
+        }
+        .btn-voxel:active {
+            transform: translateY(3px);
+            border-bottom-width: 3px;
+        }
+    </style>
 </head>
 <body>
 
-<header>
-  <div>
-    <h1>Rabbit &amp; Wolf Ecosystem Simulation (v6)</h1>
-    <div class="subtitle">50&times;50 Grid &bull; 60 FPS &bull; Baby/Child/Teen Growth Stages (60s) &bull; 30s Post-Mate Cooldown</div>
-  </div>
-  <div class="controls">
-    <button id="btnToggle" class="primary">Pause</button>
-    <button id="btnStep">Step +1 Tick</button>
-    <button id="btnReset">Reset</button>
-    <span style="color:var(--muted);font-size:0.8rem;margin-left:6px;">Speed:</span>
-    <button class="speed-btn active-speed" data-mult="1">1x</button>
-    <button class="speed-btn" data-mult="2">2x</button>
-    <button class="speed-btn" data-mult="5">5x</button>
-    <button class="speed-btn" data-mult="15">15x</button>
-  </div>
-</header>
+<div id="game-container">
+    <!-- Three.js Canvas will be injected here -->
 
-<div class="main-layout">
-  <div class="canvas-card">
-    <canvas id="simCanvas" width="650" height="650"></canvas>
-    <div class="legend">
-      <div class="legend-item"><span class="dot" style="background:#ef4444;"></span>Wolf</div>
-      <div class="legend-item"><span class="dot" style="background:#f8fafc;width:7px;height:7px;"></span>Baby (0–6.7s)</div>
-      <div class="legend-item"><span class="dot" style="background:#94a3b8;width:9px;height:9px;"></span>Child (6.7–40s)</div>
-      <div class="legend-item"><span class="dot" style="background:#64748b;width:10px;height:10px;"></span>Teen (40–60s)</div>
-      <div class="legend-item"><span class="dot" style="background:#38bdf8;"></span>Adult Ready</div>
-      <div class="legend-item"><span class="dot" style="background:#f97316;"></span>Post-Mate CD</div>
-      <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span>Sitting</div>
-      <div class="legend-item"><span class="dot" style="background:#facc15;"></span>Fleeing</div>
-      <div class="legend-item"><span class="dot" style="background:#ec4899;"></span>Mating</div>
+    <!-- Damage Vignette -->
+    <div id="damage-overlay"></div>
+
+    <!-- Crosshair & Hitmarker -->
+    <div id="crosshair" class="hidden">
+        <div class="crosshair-line" style="width: 2px; height: 8px; left: -1px; top: -12px;"></div>
+        <div class="crosshair-line" style="width: 2px; height: 8px; left: -1px; top: 4px;"></div>
+        <div class="crosshair-line" style="width: 8px; height: 2px; top: -1px; left: -12px;"></div>
+        <div class="crosshair-line" style="width: 8px; height: 2px; top: -1px; left: 4px;"></div>
+        <div class="crosshair-line" style="width: 2px; height: 2px; left: -1px; top: -1px; background-color: #22c55e;"></div>
     </div>
-  </div>
+    <div id="hitmarker" class="hitmarker"></div>
 
-  <div class="sidebar">
-    <div class="card">
-      <h2>35-Second Cycle Loop</h2>
-      <div id="phaseBanner" class="phase-banner phase-hunt">
-        <span id="phaseTitle">PHASE 1: WOLF HUNT</span>
-        <span id="phaseTimer">15.0s left</span>
-      </div>
-      <div class="progress-bar">
-        <div id="phaseProgress" class="progress-fill" style="background:var(--hunt);"></div>
-      </div>
-    </div>
+    <!-- In-Game HUD -->
+    <div id="hud" class="hidden absolute inset-0 pointer-events-none p-4 sm:p-6 flex flex-col justify-between z-10">
+        <!-- Top Bar -->
+        <div class="flex justify-between items-start">
+            <div class="flex gap-2">
+                <div class="bg-slate-900/80 border-2 border-slate-700 rounded-xl px-4 py-2 backdrop-blur-sm">
+                    <div class="text-xs text-slate-400 uppercase font-bold tracking-wider">Wave</div>
+                    <div id="wave-display" class="text-2xl font-pixel text-amber-400">1</div>
+                </div>
+                <div class="bg-slate-900/80 border-2 border-slate-700 rounded-xl px-4 py-2 backdrop-blur-sm">
+                    <div id="time-label" class="text-xs text-sky-400 uppercase font-bold tracking-wider">☀ DAY</div>
+                    <div id="time-display" class="text-xl font-pixel text-white mt-0.5">06:00</div>
+                </div>
+            </div>
 
-    <div class="card">
-      <h2>Population &amp; Wolf Telemetry</h2>
-      <div class="stats-grid">
-        <div class="stat-box">
-          <div class="stat-label">Alive Rabbits (Adult / Juv)</div>
-          <div class="stat-val" id="statPop">50</div>
-          <div class="stat-sub" id="statPopBreak">50 Adt &bull; 0B / 0C / 0T</div>
+            <div class="bg-slate-900/80 border-2 border-slate-700 rounded-xl px-4 py-2 backdrop-blur-sm text-right">
+                <div class="text-xs text-slate-400 uppercase font-bold tracking-wider">Score</div>
+                <div id="score-display" class="text-2xl font-pixel text-emerald-400">0</div>
+                <div id="kills-display" class="text-xs text-slate-300 mt-1">KILLS: 0</div>
+            </div>
         </div>
-        <div class="stat-box">
-          <div class="stat-label">Cycle / Elapsed Time</div>
-          <div class="stat-val" id="statTime">Cycle 1 &bull; 0.0s</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">Wolf Energy (1,000 Max)</div>
-          <div class="stat-val" id="statWolfEnergy">1000 / 1000</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">Wolf Speed / Hunt Kills</div>
-          <div class="stat-val" id="statWolfStats">1.25 t/s &bull; 0</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">Total Births / Deaths</div>
-          <div class="stat-val" id="statLife">0 / 0</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">Avg Sense / Speed / React</div>
-          <div class="stat-val" id="statGenes">-</div>
-        </div>
-      </div>
-    </div>
 
-    <div class="card">
-      <h2>Population History</h2>
-      <canvas id="chartCanvas" width="420" height="130"></canvas>
+        <!-- Reload Indicator -->
+        <div id="reload-prompt" class="hidden self-center bg-red-600/90 text-white font-pixel text-xs sm:text-sm px-4 py-2 rounded-lg border-2 border-red-400 animate-pulse">
+            RELOADING...
+        </div>
+
+<!-- Bottom Bar -->
+        <div class="flex justify-between items-end gap-2">
+            <!-- Health -->
+            <div class="bg-slate-900/80 border-2 border-slate-700 rounded-xl p-3 backdrop-blur-sm w-40 sm:w-56 shrink-0">
+                <div class="flex justify-between text-xs font-bold mb-1">
+                    <span class="text-red-400">HP</span>
+                    <span id="health-text" class="text-white">100 / 100</span>
+                </div>
+                <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-600">
+                    <div id="health-bar" class="h-full bg-gradient-to-r from-red-600 to-rose-400 transition-all duration-200" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <!-- Bottom Arrow Buttons Between HP & Ammo (Mobile Mode) -->
+            <div id="hud-arrow-pad" class="hidden grid-cols-3 gap-1 w-28 h-24 opacity-90 shrink-0">
+                <div></div>
+                <button id="btn-up" class="touch-btn bg-slate-800/90 border border-slate-500 rounded-lg text-white font-bold text-xs flex items-center justify-center">▲</button>
+                <div></div>
+                <button id="btn-left" class="touch-btn bg-slate-800/90 border border-slate-500 rounded-lg text-white font-bold text-xs flex items-center justify-center">◀</button>
+                <button id="btn-down" class="touch-btn bg-slate-800/90 border border-slate-500 rounded-lg text-white font-bold text-xs flex items-center justify-center">▼</button>
+                <button id="btn-right" class="touch-btn bg-slate-800/90 border border-slate-500 rounded-lg text-white font-bold text-xs flex items-center justify-center">▶</button>
+            </div>
+
+            <!-- Ammo & Weapon -->
+            <div class="bg-slate-900/80 border-2 border-slate-700 rounded-xl px-4 py-3 backdrop-blur-sm text-right shrink-0">
+                <div class="text-xs text-amber-400 font-pixel mb-1">BLOCK-47</div>
+                <div class="flex items-baseline justify-end gap-1">
+                    <span id="ammo-current" class="text-3xl font-pixel text-white">30</span>
+                    <span id="ammo-inventory" class="text-sm font-pixel text-emerald-400">/ 64</span>
+                </div>
+                <div class="text-[10px] text-slate-400 mt-1">BULLET INVENTORY</div>
+                <div class="text-[10px] text-slate-500 mt-0.5 hidden sm:block">[R] RELOAD • [SPACE] JUMP</div>
+            </div>
+        </div>
     </div>
 
-    <div class="card">
-      <h2>Tile Inspector (Click any entity on grid)</h2>
-      <div class="inspector" id="inspectorBox">
-        Click on a rabbit or wolf on the grid to inspect its growth stage, energy, passive upkeep multiplier, cooldowns, speed, reaction delay, and sense radius.
-      </div>
+    <!-- Mobile Touch Controls -->
+    <div id="mobile-controls">
+        <div class="w-1"></div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col gap-3 items-end">
+            <div class="flex gap-2">
+                <button id="btn-reload" class="touch-btn bg-amber-600/90 border-2 border-amber-400 rounded-full w-14 h-14 text-white font-bold text-xs shadow-lg">R</button>
+                <button id="btn-jump" class="touch-btn bg-blue-600/90 border-2 border-blue-400 rounded-full w-14 h-14 text-white font-bold text-xs shadow-lg">JUMP</button>
+            </div>
+            <button id="btn-fire" class="touch-btn bg-red-600/90 border-4 border-red-400 rounded-full w-20 h-20 text-white font-pixel text-xs shadow-xl active:scale-95">FIRE</button>
+        </div>
     </div>
-  </div>
+<!-- Pause Overlay -->
+    <div id="pause-overlay" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center z-30 p-4">
+        <div class="bg-slate-900 border-4 border-slate-700 rounded-2xl p-6 sm:p-10 max-w-md w-full text-center shadow-2xl">
+            <div class="inline-block bg-amber-500/20 border border-amber-500/50 text-amber-400 text-xs font-pixel px-3 py-1 rounded-full mb-4">
+                GAME PAUSED
+            </div>
+            <h2 class="text-3xl font-pixel text-white mb-3">PAUSED</h2>
+            <p class="text-slate-400 text-sm mb-6">
+                Press <span class="font-bold text-white">P</span> or click below to jump back into the fight.
+            </p>
+            <button id="resume-btn" class="btn-voxel w-full py-4 rounded-xl text-white font-pixel text-base cursor-pointer">
+                RESUME
+            </button>
+        </div>
+    </div>
+
+<!-- Startup Gate Overlay -->
+    <div id="startup-overlay" class="absolute inset-0 bg-slate-950 flex items-center justify-center z-40 p-4">
+        <div class="bg-slate-900 border-4 border-slate-700 rounded-2xl p-6 sm:p-10 max-w-md w-full text-center shadow-2xl">
+            <h1 class="text-3xl sm:text-4xl font-pixel text-white mb-4 leading-tight">
+                VOXEL<br><span class="text-emerald-400">OPS</span>
+            </h1>
+            <p class="text-slate-400 text-sm mb-6">
+                Ready when you are. Click below to load the arena and audio.
+            </p>
+            <button id="click-to-start-btn" class="btn-voxel w-full py-4 rounded-xl text-white font-pixel text-base cursor-pointer">
+                Click to start game
+            </button>
+        </div>
+    </div>
+
+    <!-- Start / Pause Menu Overlay -->
+    <div id="menu-overlay" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center z-30 p-4">
+        <div class="bg-slate-900 border-4 border-slate-700 rounded-2xl p-6 sm:p-10 max-w-md w-full text-center shadow-2xl">
+            <div class="inline-block bg-emerald-500/20 border border-emerald-500/50 text-emerald-400 text-xs font-pixel px-3 py-1 rounded-full mb-4">
+                3D BLOCK SHOOTER
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-pixel text-white mb-2 leading-tight">
+                VOXEL<br><span class="text-emerald-400">OPS</span>
+            </h1>
+            <p class="text-slate-400 text-sm mb-6">
+                Eliminate waves of voxel zombies in a tactical blocky arena. Headshots deal double damage!
+            </p>
+
+            <div class="bg-slate-800/80 rounded-xl p-4 mb-6 text-left text-xs text-slate-300 space-y-2 border border-slate-700">
+                <div class="flex justify-between"><span>Move:</span><span class="font-bold text-white">W, A, S, D / Arrows</span></div>
+                <div class="flex justify-between"><span>Aim:</span><span class="font-bold text-white">Mouse / Touch Drag</span></div>
+                <div class="flex justify-between"><span>Shoot:</span><span class="font-bold text-white">Left Click / Fire Btn</span></div>
+                <div class="flex justify-between"><span>Reload / Jump:</span><span class="font-bold text-white">R / Spacebar</span></div>
+            </div>
+            <button id="mobile-mode-btn" type="button" class="w-full py-3 mb-3 rounded-xl bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 text-slate-200 font-pixel text-xs cursor-pointer transition">
+                Mobile Mode: OFF
+            </button>
+
+            <button id="start-btn" class="btn-voxel w-full py-4 rounded-xl text-white font-pixel text-base cursor-pointer">
+                DEPLOY NOW
+            </button>
+        </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-overlay" class="hidden absolute inset-0 bg-red-950/85 backdrop-blur-sm flex items-center justify-center z-30 p-4">
+        <div class="bg-slate-900 border-4 border-red-700 rounded-2xl p-6 sm:p-10 max-w-md w-full text-center shadow-2xl">
+            <h2 class="text-3xl font-pixel text-red-500 mb-4">K.I.A.</h2>
+            <p class="text-slate-300 text-sm mb-6">You were overrun by the voxel horde.</p>
+
+            <div class="grid grid-cols-3 gap-2 mb-8">
+                <div class="bg-slate-800 rounded-lg p-3 border border-slate-700">
+                    <div class="text-[10px] text-slate-400">WAVE</div>
+                    <div id="final-wave" class="text-xl font-pixel text-amber-400 mt-1">1</div>
+                </div>
+                <div class="bg-slate-800 rounded-lg p-3 border border-slate-700">
+                    <div class="text-[10px] text-slate-400">KILLS</div>
+                    <div id="final-kills" class="text-xl font-pixel text-white mt-1">0</div>
+                </div>
+                <div class="bg-slate-800 rounded-lg p-3 border border-slate-700">
+                    <div class="text-[10px] text-slate-400">SCORE</div>
+                    <div id="final-score" class="text-xl font-pixel text-emerald-400 mt-1">0</div>
+                </div>
+            </div>
+
+            <button id="restart-btn" class="btn-voxel w-full py-4 rounded-xl text-white font-pixel text-base cursor-pointer">
+                REDEPLOY
+            </button>
+        </div>
+    </div>
 </div>
 
 <script>
-(() => {
-  const GRID_SIZE = 50;
-  const FPS = 60;
-  const DT = 1 / FPS;
-  const HUNT_TICKS = 15 * FPS;
-  const MATE_TICKS = 20 * FPS;
-  const CYCLE_TICKS = HUNT_TICKS + MATE_TICKS;
-  const MATURITY_TICKS = 60 * FPS;   // 3,600 ticks (60 seconds)
-  const BABY_END_TICKS = 400;        // 11.11% of 3,600 = 400 ticks (6.67s)
-  const CHILD_END_TICKS = 2400;      // +55.56% of 3,600 = 2,000 ticks (40.00s)
-  const POST_MATE_CD_TICKS = 30 * FPS; // 1,800 ticks (30 seconds)
-  const CELL_PX = 650 / GRID_SIZE;
+/**
+ * VOXEL OPS - 3D Minecraft-inspired COD FPS
+ * Built with Three.js and Tone.js in a single self-contained file.
+ */
 
-  const simCanvas = document.getElementById('simCanvas');
-  const ctx = simCanvas.getContext('2d');
-  const chartCanvas = document.getElementById('chartCanvas');
-  const cctx = chartCanvas.getContext('2d');
+// --- GAME STATE ---
+const state = {
+    isPlaying: false,
+    isGameOver: false,
+    mobileMode: false,
+    isPaused: false,
+    score: 0,
+    kills: 0,
+    wave: 1,
+    health: 100,
+    maxHealth: 100,
+    ammo: 30,
+    maxAmmo: 30,
+    bulletInventory: 64,
+    isReloading: false,
+    lastShotTime: 0,
+    fireRate: 130, // ms between shots
+    enemiesRemainingToSpawn: 0,
+    spawnTimer: 0,
+    chestSpawnTimer: 1.5,
+    dayTime: 0, // 0 to 144 seconds (2.4 minutes = 24 in-game hours)
+    lastDamageTime: 0
+};
 
-  let running = true;
-  let speedMult = 1;
-  let totalTicks = 0;
-  let cycleCount = 1;
-  let totalBirths = 0;
-  let totalDeaths = 0;
-  let nextId = 1;
+// --- PLAYER & INPUT STATE ---
+const player = {
+    height: 1.7,
+    speed: 9.0,
+    jumpForce: 8.5,
+    gravity: 22.0,
+    velocityY: 0,
+    onGround: true,
+    yaw: 0,
+    pitch: 0,
+    radius: 0.6
+};
 
-  let grid = [];
-  let rabbits = [];
-  let wolf = null;
-  let selectedEntityId = null;
-  let popHistory = [];
+const keys = {
+    w: false,
+    a: false,
+    s: false,
+    d: false,
+    space: false
+};
 
-  const DIRS = [
-    [-1, -1], [0, -1], [1, -1],
-    [-1,  0],          [1,  0],
-    [-1,  1], [0,  1], [1,  1]
-  ];
+// --- THREE.JS GLOBALS ---
+let scene, camera, renderer;
+let ambientLight, sunLight;
+let weaponGroup, muzzleFlash;
+let enemies = [];
+let chests = [];
+let particles = [];
+let obstacles = []; // Bounding boxes for collision detection
+let tracers = [];
 
-  function randRange(min, max) {
-    return min + Math.random() * (max - min);
-  }
+// Loot Chest Tiers (each tier is 4x rarer)
+const CHEST_TIERS = [
+    { name: 'Red', color: 0xef4444, bullets: 2, weight: 1024 },
+    { name: 'Orange', color: 0xf97316, bullets: 4, weight: 256 },
+    { name: 'Yellow', color: 0xeab308, bullets: 8, weight: 64 },
+    { name: 'Green', color: 0x22c55e, bullets: 16, weight: 16 },
+    { name: 'Blue', color: 0x3b82f6, bullets: 32, weight: 4 },
+    { name: 'Purple', color: 0xa855f7, bullets: 64, weight: 1 }
+];
+const TOTAL_CHEST_WEIGHT = CHEST_TIERS.reduce((sum, t) => sum + t.weight, 0);
+let isFiring = false;
+let isPointerLocked = false;
+let lastTouchX = 0, lastTouchY = 0;
+let gunBobTime = 0;
+let gunRecoil = 0;
 
-  function randInt(min, max) {
-    return Math.floor(randRange(min, max + 1));
-  }
+// --- AUDIO SYSTEM (Tone.js) ---
+let synthShoot, synthHit, synthReload, synthDamage, audioReady = false;
 
-  function countSensedTiles(radius) {
-    let count = 0;
-    const rInt = Math.ceil(radius);
-    const rSq = radius * radius;
-    for (let dy = -rInt; dy <= rInt; dy++) {
-      for (let dx = -rInt; dx <= rInt; dx++) {
-        if (dx * dx + dy * dy <= rSq) count++;
-      }
-    }
-    return count;
-  }
+function initAudio() {
+    if (audioReady) return;
+    Tone.start();
+    
+    // Gunshot noise burst
+    synthShoot = new Tone.NoiseSynth({
+        noise: { type: 'white' },
+        envelope: { attack: 0.005, decay: 0.08, sustain: 0 }
+    }).toDestination();
+    synthShoot.volume.value = -10;
 
-  function createGrid() {
-    grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
-  }
+    // Hitmarker tick
+    synthHit = new Tone.MembraneSynth({
+        pitchDecay: 0.01,
+        octaves: 2,
+        envelope: { attack: 0.001, decay: 0.05, sustain: 0 }
+    }).toDestination();
+    synthHit.volume.value = -12;
 
-  function getRandomUnoccupied() {
-    for (let attempt = 0; attempt < 500; attempt++) {
-      const x = randInt(0, GRID_SIZE - 1);
-      const y = randInt(0, GRID_SIZE - 1);
-      if (!grid[y][x]) return { x, y };
-    }
-    const empty = [];
-    for (let y = 0; y < GRID_SIZE; y++) {
-      for (let x = 0; x < GRID_SIZE; x++) {
-        if (!grid[y][x]) empty.push({ x, y });
-      }
-    }
-    if (empty.length === 0) return null;
-    return empty[Math.floor(Math.random() * empty.length)];
-  }
+    // Reload click
+    synthReload = new Tone.MetalSynth({
+        frequency: 200,
+        envelope: { attack: 0.001, decay: 0.1, release: 0.05 },
+        harmonicity: 5.1,
+        modulationIndex: 32,
+        resonance: 4000,
+        octaves: 1.5
+    }).toDestination();
+    synthReload.volume.value = -18;
 
-  function getNearestUnoccupied(cx, cy) {
-    for (let r = 1; r <= 12; r++) {
-      const candidates = [];
-      for (let dy = -r; dy <= r; dy++) {
-        for (let dx = -r; dx <= r; dx++) {
-          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-          const nx = cx + dx;
-          const ny = cy + dy;
-          if (nx >= 0 && nx < GRID_SIZE && ny >= 0 && ny < GRID_SIZE && !grid[ny][nx]) {
-            candidates.push({ x: nx, y: ny });
-          }
+    // Player damage thud
+    synthDamage = new Tone.MembraneSynth({
+        pitchDecay: 0.1,
+        octaves: 4,
+        envelope: { attack: 0.01, decay: 0.2, sustain: 0 }
+    }).toDestination();
+    synthDamage.volume.value = -8;
+
+    audioReady = true;
+}
+
+// --- PROCEDURAL BLOCK TEXTURES (Canvas) ---
+function createVoxelTexture(colorHex, accentHex, type = 'brick') {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = colorHex;
+    ctx.fillRect(0, 0, 64, 64);
+
+    // Add pixel noise for Minecraft vibe
+    for (let y = 0; y < 64; y += 8) {
+        for (let x = 0; x < 64; x += 8) {
+            if (Math.random() > 0.5) {
+                ctx.fillStyle = accentHex;
+                ctx.globalAlpha = 0.2;
+                ctx.fillRect(x, y, 8, 8);
+            }
         }
-      }
-      if (candidates.length > 0) {
-        return candidates[Math.floor(Math.random() * candidates.length)];
-      }
     }
-    return getRandomUnoccupied();
-  }
+    ctx.globalAlpha = 1;
 
-  function getGrowthStage(r) {
-    if (r.maturityTimer <= 0) {
-      return { name: 'Adult', passiveMult: 1.0, sitChance: 0.10 };
+    if (type === 'brick') {
+        ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(0, 0, 64, 32);
+        ctx.strokeRect(0, 32, 32, 32);
+        ctx.strokeRect(32, 32, 32, 32);
+    } else if (type === 'grass') {
+        ctx.fillStyle = '#4ade80';
+        ctx.fillRect(0, 0, 64, 64);
+        for (let i = 0; i < 40; i++) {
+            ctx.fillStyle = Math.random() > 0.5 ? '#22c55e' : '#16a34a';
+            ctx.fillRect(Math.floor(Math.random()*8)*8, Math.floor(Math.random()*8)*8, 8, 8);
+        }
     }
-    const ageTicks = MATURITY_TICKS - r.maturityTimer;
-    if (ageTicks < BABY_END_TICKS) {
-      return { name: 'Baby', passiveMult: 0.30, sitChance: 0.40 };
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.magFilter = THREE.NearestFilter;
+    texture.minFilter = THREE.NearestFilter;
+    return texture;
+}
+
+// --- INITIALIZATION ---
+function init() {
+    const container = document.getElementById('game-container');
+
+    // Scene & Sky
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color('#7dd3fc'); // Minecraft day sky blue
+    scene.fog = new THREE.Fog('#7dd3fc', 25, 85);
+
+    // Camera
+    camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(0, player.height, 0);
+    camera.rotation.order = 'YXZ';
+    scene.add(camera);
+
+    // Renderer
+    renderer = new THREE.WebGLRenderer({ antialias: false }); // Crisp pixels
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    // Lighting
+    ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+    scene.add(ambientLight);
+
+    sunLight = new THREE.DirectionalLight(0xfffbeb, 0.9);
+    sunLight.position.set(30, 50, 20);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 1024;
+    sunLight.shadow.mapSize.height = 1024;
+    sunLight.shadow.camera.near = 10;
+    sunLight.shadow.camera.far = 120;
+    const d = 40;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    scene.add(sunLight);
+
+    // Build World & Weapon
+    buildArena();
+    buildWeapon();
+
+    // Event Listeners
+    setupEvents();
+
+    // Start Animation Loop
+    animate();
+}
+
+// --- BUILD VOXEL ARENA ---
+function buildArena() {
+    // Grass Floor
+    const grassTex = createVoxelTexture('#22c55e', '#15803d', 'grass');
+    grassTex.wrapS = THREE.RepeatWrapping;
+    grassTex.wrapT = THREE.RepeatWrapping;
+    grassTex.repeat.set(30, 30);
+
+    const floorGeo = new THREE.PlaneGeometry(80, 80);
+    const floorMat = new THREE.MeshLambertMaterial({ map: grassTex });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const stoneTex = createVoxelTexture('#64748b', '#334155', 'brick');
+    const woodTex = createVoxelTexture('#a16207', '#713f12', 'brick');
+    const stoneMat = new THREE.MeshLambertMaterial({ map: stoneTex });
+    const woodMat = new THREE.MeshLambertMaterial({ map: woodTex });
+
+    // Helper to add a colliding block
+    function addBlock(x, y, z, w, h, d, mat) {
+        const geo = new THREE.BoxGeometry(w, h, d);
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(x, y + h / 2, z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+
+        // Save bounding box for collision
+        obstacles.push(new THREE.Box3().setFromObject(mesh));
     }
-    if (ageTicks < CHILD_END_TICKS) {
-      return { name: 'Child', passiveMult: 0.60, sitChance: 0.25 };
+
+    // Perimeter Walls
+    const wallH = 6;
+    const size = 38;
+    addBlock(0, 0, -size, size * 2, wallH, 2, stoneMat);
+    addBlock(0, 0, size, size * 2, wallH, 2, stoneMat);
+    addBlock(-size, 0, 0, 2, wallH, size * 2, stoneMat);
+    addBlock(size, 0, 0, 2, wallH, size * 2, stoneMat);
+
+    // Tactical Cover Crates & Pillars (Nuketown / Arena Style)
+    addBlock(-8, 0, -8, 3, 2.5, 3, woodMat);
+    addBlock(8, 0, -8, 3, 2.5, 3, woodMat);
+    addBlock(-8, 0, 8, 3, 2.5, 3, woodMat);
+    addBlock(8, 0, 8, 3, 2.5, 3, woodMat);
+
+    // Central Voxel Bunker
+    addBlock(0, 0, -16, 8, 3, 2, stoneMat);
+    addBlock(0, 0, 16, 8, 3, 2, stoneMat);
+    addBlock(-16, 0, 0, 2, 3, 8, stoneMat);
+    addBlock(16, 0, 0, 2, 3, 8, stoneMat);
+
+    // Corner Towers
+    addBlock(-24, 0, -24, 4, 8, 4, stoneMat);
+    addBlock(24, 0, -24, 4, 8, 4, stoneMat);
+    addBlock(-24, 0, 24, 4, 8, 4, stoneMat);
+    addBlock(24, 0, 24, 4, 8, 4, stoneMat);
+
+    // Floating Blocky Clouds
+    const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
+    for (let i = 0; i < 12; i++) {
+        const cloud = new THREE.Mesh(
+            new THREE.BoxGeometry(6 + Math.random()*8, 1.5, 4 + Math.random()*6),
+            cloudMat
+        );
+        cloud.position.set(
+            (Math.random() - 0.5) * 90,
+            24 + Math.random() * 8,
+            (Math.random() - 0.5) * 90
+        );
+        scene.add(cloud);
     }
-    return { name: 'Teen', passiveMult: 0.90, sitChance: 0.15 };
-  }
+}
 
-  function createRabbit(x, y, stats = null, isOffspring = false) {
-    const speed = stats ? stats.speed : randRange(0.70, 1.30);
-    const reactionMs = stats ? stats.reactionMs : randRange(150, 300);
-    const senseRadius = stats ? stats.senseRadius : randInt(3, 7);
-    const sensedTiles = countSensedTiles(senseRadius);
+// --- BUILD FIRST-PERSON VOXEL WEAPON (BLOCK-47) ---
+function buildWeapon() {
+    weaponGroup = new THREE.Group();
 
-    const reactionEnergyLoss = reactionMs * 0.01;
-    const reactionDrainPerSec = (1 / reactionEnergyLoss) * 2;
-    const sensoryDrainPerSec = sensedTiles * 0.01;
-    const speedDrainPerSec = speed;
+    const darkMetal = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+    const lightMetal = new THREE.MeshLambertMaterial({ color: 0x475569 });
+    const wood = new THREE.MeshLambertMaterial({ color: 0x92400e });
 
-    const r = {
-      id: nextId++,
-      type: 'rabbit',
-      x,
-      y,
-      energy: 500,
-      speed,
-      reactionMs,
-      reactionTicks: Math.max(1, Math.round((reactionMs / 1000) * FPS)),
-      senseRadius,
-      sensedTiles,
-      passiveDrainPerSec: reactionDrainPerSec + sensoryDrainPerSec + speedDrainPerSec,
-      moveAccum: 0,
-      state: 'wandering',
-      switchDelayTicks: 0,
-      pendingState: null,
-      sitTicks: 0,
-      matePartnerId: null,
-      mateTouchTicks: 0,
-      maturityTimer: isOffspring ? MATURITY_TICKS : 0,
-      postMateCooldown: 0
+    // Main Receiver
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.55), darkMetal);
+    weaponGroup.add(body);
+
+    // Barrel
+    const barrel = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.45), lightMetal);
+    barrel.position.set(0, 0.04, -0.45);
+    weaponGroup.add(barrel);
+
+    // Magazine
+    const mag = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.22, 0.1), darkMetal);
+    mag.position.set(0, -0.14, -0.15);
+    mag.rotation.x = 0.2;
+    weaponGroup.add(mag);
+
+    // Wooden Stock & Foregrip
+    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.3), wood);
+    stock.position.set(0, -0.02, 0.35);
+    weaponGroup.add(stock);
+
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 0.22), wood);
+    grip.position.set(0, 0.01, -0.3);
+    weaponGroup.add(grip);
+
+    // Muzzle Flash
+    const flashGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+    const flashMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    muzzleFlash = new THREE.Mesh(flashGeo, flashMat);
+    muzzleFlash.position.set(0, 0.04, -0.75);
+    muzzleFlash.visible = false;
+    weaponGroup.add(muzzleFlash);
+
+    weaponGroup.position.set(0.32, -0.28, -0.55);
+    camera.add(weaponGroup);
+}
+
+// --- COLLISION CHECK ---
+function checkCollision(x, z) {
+    const playerBox = new THREE.Box3(
+        new THREE.Vector3(x - player.radius, 0.1, z - player.radius),
+        new THREE.Vector3(x + player.radius, player.height, z + player.radius)
+    );
+    for (let i = 0; i < obstacles.length; i++) {
+        if (playerBox.intersectsBox(obstacles[i])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// --- PLAYER UPDATE ---
+function updatePlayer(dt) {
+    // Clamp vertical look pitch
+    player.pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, player.pitch));
+    camera.rotation.y = player.yaw;
+    camera.rotation.x = player.pitch;
+
+    // Movement vector relative to camera yaw
+    const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+    const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+    const move = new THREE.Vector3();
+
+    if (keys.w) move.add(forward);
+    if (keys.s) move.sub(forward);
+    if (keys.d) move.add(right);
+    if (keys.a) move.sub(right);
+
+    const isMoving = move.lengthSq() > 0;
+    if (isMoving) {
+        move.normalize().multiplyScalar(player.speed * dt);
+        const nextX = camera.position.x + move.x;
+        const nextZ = camera.position.z + move.z;
+
+        if (!checkCollision(nextX, camera.position.z)) camera.position.x = nextX;
+        if (!checkCollision(camera.position.x, nextZ)) camera.position.z = nextZ;
+
+        gunBobTime += dt * 10;
+    }
+
+    // Jump & Gravity
+    if (keys.space && player.onGround) {
+        player.velocityY = player.jumpForce;
+        player.onGround = false;
+    }
+    player.velocityY -= player.gravity * dt;
+    camera.position.y += player.velocityY * dt;
+
+    if (camera.position.y <= player.height) {
+        camera.position.y = player.height;
+        player.velocityY = 0;
+        player.onGround = true;
+    }
+
+    // Weapon Bobbing & Recoil Recovery
+    if (!state.isReloading) {
+        gunRecoil = Math.max(0, gunRecoil - dt * 0.8);
+        const bobX = isMoving ? Math.cos(gunBobTime) * 0.015 : 0;
+        const bobY = isMoving ? Math.abs(Math.sin(gunBobTime)) * 0.02 : 0;
+        weaponGroup.position.set(0.32 + bobX, -0.28 - bobY, -0.55 + gunRecoil);
+        weaponGroup.rotation.x = gunRecoil * 0.9;
+    }
+}
+
+// --- VOXEL ZOMBIE SPAWNER ---
+function spawnEnemy() {
+    const group = new THREE.Group();
+    const skinMat = new THREE.MeshLambertMaterial({ color: 0x4d7c0f });
+    const shirtMat = new THREE.MeshLambertMaterial({ color: 0x0284c7 });
+    const pantsMat = new THREE.MeshLambertMaterial({ color: 0x312e81 });
+
+    // Legs
+    const legGeo = new THREE.BoxGeometry(0.3, 0.75, 0.3);
+    const leftLeg = new THREE.Mesh(legGeo, pantsMat);
+    leftLeg.position.set(-0.18, 0.375, 0);
+    leftLeg.castShadow = true;
+    leftLeg.userData = { isEnemy: true, enemyRef: group, isHead: false };
+    group.add(leftLeg);
+
+    const rightLeg = new THREE.Mesh(legGeo, pantsMat);
+    rightLeg.position.set(0.18, 0.375, 0);
+    rightLeg.castShadow = true;
+    rightLeg.userData = { isEnemy: true, enemyRef: group, isHead: false };
+    group.add(rightLeg);
+
+    // Torso
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.85, 0.35), shirtMat);
+    torso.position.set(0, 1.15, 0);
+    torso.castShadow = true;
+    torso.userData = { isEnemy: true, enemyRef: group, isHead: false };
+    group.add(torso);
+
+    // Arms (Zombie pose)
+    const armGeo = new THREE.BoxGeometry(0.25, 0.25, 0.7);
+    const leftArm = new THREE.Mesh(armGeo, skinMat);
+    leftArm.position.set(-0.48, 1.35, 0.25);
+    leftArm.userData = { isEnemy: true, enemyRef: group, isHead: false };
+    group.add(leftArm);
+
+    const rightArm = new THREE.Mesh(armGeo, skinMat);
+    rightArm.position.set(0.48, 1.35, 0.25);
+    rightArm.userData = { isEnemy: true, enemyRef: group, isHead: false };
+    group.add(rightArm);
+
+    // Head
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), skinMat);
+    head.position.set(0, 1.88, 0);
+    head.castShadow = true;
+    head.userData = { isEnemy: true, enemyRef: group, isHead: true };
+    group.add(head);
+
+    // Eyes
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
+    const leftEye = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.05), eyeMat);
+    leftEye.position.set(-0.14, 1.92, 0.31);
+    leftEye.userData = { isEnemy: true, enemyRef: group, isHead: true };
+    group.add(leftEye);
+
+    const rightEye = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.05), eyeMat);
+    rightEye.position.set(0.14, 1.92, 0.31);
+    rightEye.userData = { isEnemy: true, enemyRef: group, isHead: true };
+    group.add(rightEye);
+
+    // Spawn near perimeter AND out of the player's line of sight (behind camera)
+    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    forward.y = 0;
+    forward.normalize();
+
+    let x, z;
+    let attempts = 0;
+    do {
+        const edge = Math.floor(Math.random() * 4);
+        if (edge === 0) { x = (Math.random() - 0.5) * 60; z = -33; }
+        else if (edge === 1) { x = (Math.random() - 0.5) * 60; z = 33; }
+        else if (edge === 2) { x = -33; z = (Math.random() - 0.5) * 60; }
+        else { x = 33; z = (Math.random() - 0.5) * 60; }
+
+        const toSpawn = new THREE.Vector3(x - camera.position.x, 0, z - camera.position.z).normalize();
+        const dot = forward.dot(toSpawn);
+        attempts++;
+        // Ensure spawn is out of view (dot < 0.25 means outside front cone) and not too close
+        if (Math.hypot(x - camera.position.x, z - camera.position.z) >= 12 && dot < 0.25) {
+            break;
+        }
+    } while (attempts < 40);
+
+    group.position.set(x, 0, z);
+    group.userData = {
+        hp: 60 + state.wave * 20,
+        speed: 3.2 + Math.min(state.wave * 0.35, 3.5),
+        speedTimer: 0, // Tracks seconds alive for exponential +5% speed every 2s
+        walkPhase: Math.random() * Math.PI * 2,
+        leftLeg, rightLeg, head, torso
     };
-    grid[y][x] = r;
-    rabbits.push(r);
-    return r;
-  }
 
-  function canReproduce(r) {
-    return r.maturityTimer <= 0 && r.postMateCooldown <= 0;
-  }
+    scene.add(group);
+    enemies.push(group);
+}
 
-  function spawnWolf() {
-    const pos = getNearestUnoccupied(25, 25);
-    if (!pos) return;
-    const baseSpeed = randRange(1.0, 1.5);
-    wolf = {
-      id: nextId++,
-      type: 'wolf',
-      x: pos.x,
-      y: pos.y,
-      energy: 1000,
-      baseSpeed,
-      speed: baseSpeed,
-      moveAccum: 0,
-      kills: 0
+// --- ENEMY UPDATE ---
+function updateEnemies(dt, now) {
+    for (let i = 0; i < enemies.length; i++) {
+        const e = enemies[i];
+
+        // Increase this zombie's speed exponentially by 5% every 2 seconds it stays alive
+        e.userData.speedTimer += dt;
+        while (e.userData.speedTimer >= 2) {
+            e.userData.speedTimer -= 2;
+            e.userData.speed *= 1.05;
+        }
+
+        const dx = camera.position.x - e.position.x;
+        const dz = camera.position.z - e.position.z;
+        const dist = Math.hypot(dx, dz);
+
+        if (dist > 0.1) {
+            e.rotation.y = Math.atan2(dx, dz);
+            const moveDist = e.userData.speed * dt;
+            if (dist > 1.4) {
+                e.position.x += (dx / dist) * moveDist;
+                e.position.z += (dz / dist) * moveDist;
+            }
+        }
+
+        // Walking animation
+        e.userData.walkPhase += dt * 8;
+        const swing = Math.sin(e.userData.walkPhase) * 0.45;
+        e.userData.leftLeg.rotation.x = swing;
+        e.userData.rightLeg.rotation.x = -swing;
+
+        // Attack player if close
+        if (dist < 1.8 && now - state.lastDamageTime > 900) {
+            state.lastDamageTime = now;
+            state.health -= 15;
+            updateHUD();
+
+            if (audioReady) synthDamage.triggerAttackRelease('C2', '8n');
+
+            const overlay = document.getElementById('damage-overlay');
+            overlay.style.boxShadow = 'inset 0 0 120px rgba(220, 38, 38, 0.8)';
+            setTimeout(() => {
+                overlay.style.boxShadow = 'inset 0 0 100px rgba(220, 38, 38, 0)';
+            }, 250);
+
+            if (state.health <= 0) {
+                gameOver();
+            }
+        }
+    }
+}
+
+// --- LOOT CHEST SPAWNER ---
+function spawnChest() {
+    if (chests.length >= 8) return; // Cap active chests
+
+    // Weighted random selection (4x rarer per tier)
+    let r = Math.random() * TOTAL_CHEST_WEIGHT;
+    let tier = CHEST_TIERS[0];
+    for (const t of CHEST_TIERS) {
+        if (r < t.weight) {
+            tier = t;
+            break;
+        }
+        r -= t.weight;
+    }
+
+    const group = new THREE.Group();
+    const mat = new THREE.MeshLambertMaterial({ color: tier.color });
+    const latchMat = new THREE.MeshLambertMaterial({ color: 0xfef08a });
+
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.9), mat);
+    box.position.y = 0.45;
+    box.castShadow = true;
+    box.userData = { isChest: true, chestRef: group };
+    group.add(box);
+
+    const latch = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 0.15), latchMat);
+    latch.position.set(0, 0.55, 0.48);
+    latch.userData = { isChest: true, chestRef: group };
+    group.add(latch);
+
+    // Pick a random open spot inside the arena
+    let x, z;
+    let tries = 0;
+    do {
+        x = (Math.random() - 0.5) * 58;
+        z = (Math.random() - 0.5) * 58;
+        tries++;
+    } while (checkCollision(x, z) && tries < 25);
+
+    group.position.set(x, 0, z);
+    group.userData = {
+        tier,
+        life: 20 // 20 seconds before disappearing
     };
-    grid[pos.y][pos.x] = wolf;
-  }
 
-  function despawnWolf() {
-    if (wolf) {
-      if (grid[wolf.y] && grid[wolf.y][wolf.x] === wolf) {
-        grid[wolf.y][wolf.x] = null;
-      }
-      wolf = null;
+    scene.add(group);
+    chests.push(group);
+}
+
+// --- SHOOTING MECHANICS ---
+function shoot() {
+    if (!state.isPlaying || state.isReloading) return;
+    const now = performance.now();
+    if (now - state.lastShotTime < state.fireRate) return;
+
+    if (state.ammo <= 0) {
+        reload();
+        return;
     }
-  }
 
-  function initSim() {
-    totalTicks = 0;
-    cycleCount = 1;
-    totalBirths = 0;
-    totalDeaths = 0;
-    nextId = 1;
-    rabbits = [];
-    wolf = null;
-    selectedEntityId = null;
-    popHistory = [];
-    createGrid();
+    // Raycast from center of camera first to check if clicking a chest
+    const raycaster = new THREE.Raycaster();
+    raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
 
-    for (let i = 0; i < 50; i++) {
-      const pos = getRandomUnoccupied();
-      if (pos) createRabbit(pos.x, pos.y, null, false);
+    const chestMeshes = [];
+    chests.forEach(ch => ch.children.forEach(c => {
+        if (c.userData.isChest) chestMeshes.push(c);
+    }));
+    const chestHits = raycaster.intersectObjects(chestMeshes, false);
+
+    if (chestHits.length > 0 && chestHits[0].distance < 25) {
+        const chestGroup = chestHits[0].object.userData.chestRef;
+        state.bulletInventory += chestGroup.userData.tier.bullets;
+        spawnParticles(chestGroup.position.clone().add(new THREE.Vector3(0, 0.6, 0)), chestGroup.userData.tier.color, 10);
+        if (audioReady) synthReload.triggerAttackRelease('G5', '32n');
+        scene.remove(chestGroup);
+        chests = chests.filter(c => c !== chestGroup);
+        state.lastShotTime = now;
+        updateHUD();
+        return; // Don't spend a bullet when collecting a chest
     }
-    spawnWolf();
-    popHistory.push(rabbits.length);
-    updateUI();
-    render();
-  }
 
-  function getAdjacentUnoccupied(x, y) {
-    const list = [];
-    for (const [dx, dy] of DIRS) {
-      const nx = x + dx;
-      const ny = y + dy;
-      if (nx >= 0 && nx < GRID_SIZE && ny >= 0 && ny < GRID_SIZE && !grid[ny][nx]) {
-        list.push({ x: nx, y: ny });
-      }
+    state.lastShotTime = now;
+    state.ammo--;
+    updateHUD();
+
+    // Audio
+    if (audioReady) synthShoot.triggerAttackRelease('16n');
+
+    // Recoil & Muzzle Flash
+    gunRecoil = 0.14;
+    player.pitch += 0.015; // Slight upward kick
+    muzzleFlash.visible = true;
+    muzzleFlash.rotation.z = Math.random() * Math.PI;
+    setTimeout(() => { muzzleFlash.visible = false; }, 45);
+
+    // Crosshair expand
+    const ch = document.getElementById('crosshair');
+    ch.style.transform = 'translate(-50%, -50%) scale(1.4)';
+    setTimeout(() => { ch.style.transform = 'translate(-50%, -50%) scale(1)'; }, 60);
+
+    const enemyMeshes = [];
+    enemies.forEach(e => e.children.forEach(c => {
+        if (c.userData.isEnemy) enemyMeshes.push(c);
+    }));
+
+    const hits = raycaster.intersectObjects(enemyMeshes, false);
+
+    // Bullet tracer end point
+    let endPoint = new THREE.Vector3();
+    raycaster.ray.at(45, endPoint);
+
+    if (hits.length > 0) {
+        const hit = hits[0];
+        endPoint = hit.point;
+        const enemyGroup = hit.object.userData.enemyRef;
+        const isHeadshot = hit.object.userData.isHead;
+
+        const dmg = isHeadshot ? 65 : 30;
+        enemyGroup.userData.hp -= dmg;
+
+        // Spawn blood/voxel particles
+        spawnParticles(hit.point, isHeadshot ? 0xfacc15 : 0x4ade80, 6);
+
+        // Hitmarker visual & sound
+        showHitmarker();
+        if (audioReady) synthHit.triggerAttackRelease(isHeadshot ? 'G5' : 'C4', '32n');
+
+        // Flash enemy red briefly
+        hit.object.material.emissive = new THREE.Color(0xff0000);
+        setTimeout(() => {
+            if (hit.object.material) hit.object.material.emissive = new THREE.Color(0x000000);
+        }, 60);
+
+        if (enemyGroup.userData.hp <= 0) {
+            killEnemy(enemyGroup, isHeadshot);
+        }
     }
-    return list;
-  }
 
-  function isAdjacent(a, b) {
-    return Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1 && !(a.x === b.x && a.y === b.y);
-  }
+    // Create glowing tracer line
+    const startPoint = new THREE.Vector3();
+    muzzleFlash.getWorldPosition(startPoint);
+    const tracerGeo = new THREE.BufferGeometry().setFromPoints([startPoint, endPoint]);
+    const tracerMat = new THREE.LineBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.8 });
+    const tracer = new THREE.Line(tracerGeo, tracerMat);
+    scene.add(tracer);
+    tracers.push({ line: tracer, life: 0.06 });
 
-  function requestTaskChange(r, newState) {
-    if (r.state === newState && !r.pendingState) return;
-    if (r.pendingState === newState) return;
-    r.pendingState = newState;
-    r.switchDelayTicks = r.reactionTicks;
-  }
+    if (state.ammo === 0) {
+        setTimeout(reload, 200);
+    }
+}
 
-  function inheritStat(valA, valB) {
-    const mid = (valA + valB) / 2;
-    const pct = randRange(0.01, 0.03);
-    const sign = Math.random() < 0.5 ? -1 : 1;
-    return mid * (1 + sign * pct);
-  }
+function reload() {
+    if (state.isReloading || state.ammo === state.maxAmmo || state.bulletInventory <= 0) return;
+    state.isReloading = true;
+    document.getElementById('reload-prompt').classList.remove('hidden');
+    if (audioReady) synthReload.triggerAttackRelease('C4', '16n');
 
-  function spawnOffspring(parentA, parentB) {
-    const count = Math.floor(parentA.energy / 40);
-    if (count <= 0) return;
+    // Dip weapon down during reload
+    weaponGroup.position.y = -0.5;
 
-    const childStats = {
-      speed: Math.max(0.2, inheritStat(parentA.speed, parentB.speed)),
-      reactionMs: Math.max(30, inheritStat(parentA.reactionMs, parentB.reactionMs)),
-      senseRadius: Math.max(1.5, Math.min(12, inheritStat(parentA.senseRadius, parentB.senseRadius)))
-    };
+    setTimeout(() => {
+        const needed = state.maxAmmo - state.ammo;
+        const taken = Math.min(needed, state.bulletInventory);
+        state.ammo += taken;
+        state.bulletInventory -= taken;
+        state.isReloading = false;
+        weaponGroup.position.y = -0.28;
+        document.getElementById('reload-prompt').classList.add('hidden');
+        updateHUD();
+    }, 1100);
+}
 
+function killEnemy(enemyGroup, wasHeadshot) {
+    spawnParticles(enemyGroup.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 0x22c55e, 14);
+    scene.remove(enemyGroup);
+    enemies = enemies.filter(e => e !== enemyGroup);
+
+    state.kills++;
+    state.score += wasHeadshot ? 150 : 100;
+    updateHUD();
+
+    // Check if wave cleared
+    if (enemies.length === 0 && state.enemiesRemainingToSpawn === 0) {
+        state.wave++;
+        state.enemiesRemainingToSpawn = 4 + state.wave * 3;
+        state.health = Math.min(state.maxHealth, state.health + 25); // Small heal between waves
+        updateHUD();
+    }
+}
+
+function spawnParticles(pos, colorHex, count) {
+    const geo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+    const mat = new THREE.MeshBasicMaterial({ color: colorHex });
     for (let i = 0; i < count; i++) {
-      const pos = getNearestUnoccupied(parentA.x, parentA.y);
-      if (!pos) break;
-      createRabbit(pos.x, pos.y, childStats, true);
-      totalBirths++;
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.copy(pos);
+        const vel = new THREE.Vector3(
+            (Math.random() - 0.5) * 8,
+            Math.random() * 6 + 2,
+            (Math.random() - 0.5) * 8
+        );
+        scene.add(mesh);
+        particles.push({ mesh, vel, life: 0.45 + Math.random() * 0.25 });
     }
-  }
+}
 
-  function killRabbit(r) {
-    if (grid[r.y][r.x] === r) grid[r.y][r.x] = null;
-    const idx = rabbits.indexOf(r);
-    if (idx !== -1) rabbits.splice(idx, 1);
-    totalDeaths++;
-  }
+function showHitmarker() {
+    const hm = document.getElementById('hitmarker');
+    hm.style.opacity = '1';
+    setTimeout(() => { hm.style.opacity = '0'; }, 90);
+}
 
-  function stepWolf() {
-    if (!wolf || rabbits.length === 0) return;
-    wolf.moveAccum += wolf.speed * DT;
+function updateHUD() {
+    document.getElementById('wave-display').textContent = state.wave;
+    document.getElementById('score-display').textContent = state.score;
+    document.getElementById('kills-display').textContent = `KILLS: ${state.kills}`;
+    document.getElementById('health-text').textContent = `${Math.max(0, state.health)} / ${state.maxHealth}`;
+    document.getElementById('health-bar').style.width = `${Math.max(0, (state.health / state.maxHealth) * 100)}%`;
+    document.getElementById('ammo-current').textContent = state.ammo;
+    document.getElementById('ammo-inventory').textContent = `/ ${state.bulletInventory}`;
 
-    while (wolf && wolf.moveAccum >= 1.0 && rabbits.length > 0 && wolf.energy > 0) {
-      wolf.moveAccum -= 1.0;
-
-      let nearest = null;
-      let bestDistSq = Infinity;
-      for (const r of rabbits) {
-        const dx = r.x - wolf.x;
-        const dy = r.y - wolf.y;
-        const dSq = dx * dx + dy * dy;
-        if (dSq < bestDistSq) {
-          bestDistSq = dSq;
-          nearest = r;
-        }
-      }
-      if (!nearest) break;
-
-      let bestStep = null;
-      let bestStepDistSq = Infinity;
-
-      for (const [dx, dy] of DIRS) {
-        const nx = wolf.x + dx;
-        const ny = wolf.y + dy;
-        if (nx < 0 || nx >= GRID_SIZE || ny < 0 || ny >= GRID_SIZE) continue;
-        const occupant = grid[ny][nx];
-        if (occupant && occupant.type !== 'rabbit') continue;
-
-        const dSq = (nearest.x - nx) * (nearest.x - nx) + (nearest.y - ny) * (nearest.y - ny);
-        if (dSq < bestStepDistSq) {
-          bestStepDistSq = dSq;
-          bestStep = { x: nx, y: ny };
-        }
-      }
-
-      if (!bestStep) break;
-
-      const targetOccupant = grid[bestStep.y][bestStep.x];
-      if (targetOccupant && targetOccupant.type === 'rabbit') {
-        killRabbit(targetOccupant);
-        wolf.kills++;
-        wolf.speed *= 1.10;
-      }
-
-      grid[wolf.y][wolf.x] = null;
-      wolf.x = bestStep.x;
-      wolf.y = bestStep.y;
-      grid[wolf.y][wolf.x] = wolf;
-
-      wolf.energy = Math.max(0, wolf.energy - 2);
-      if (wolf.energy <= 0) {
-        despawnWolf();
-        break;
-      }
+    // Format 24-hour in-game clock (starts at 05:00 sunrise)
+    const totalHours = (state.dayTime / 144) * 24;
+    const displayHour = Math.floor((totalHours + 5) % 24);
+    const displayMin = Math.floor((totalHours % 1) * 60);
+    document.getElementById('time-display').textContent =
+        `${String(displayHour).padStart(2, '0')}:${String(displayMin).padStart(2, '0')}`;
+    const label = document.getElementById('time-label');
+    if (totalHours < 2) {
+        label.textContent = '🌅 SUNRISE';
+        label.className = 'text-xs uppercase font-bold tracking-wider text-orange-400';
+    } else if (totalHours < 12) {
+        label.textContent = '☀ DAY';
+        label.className = 'text-xs uppercase font-bold tracking-wider text-sky-400';
+    } else if (totalHours < 14) {
+        label.textContent = '🌇 SUNSET';
+        label.className = 'text-xs uppercase font-bold tracking-wider text-amber-500';
+    } else {
+        label.textContent = '🌙 NIGHT';
+        label.className = 'text-xs uppercase font-bold tracking-wider text-indigo-400';
     }
-  }
+}
 
-  function stepRabbits(isHuntPhase) {
-    const snapshot = [...rabbits];
-    for (const r of snapshot) {
-      if (r.energy <= 0 || !rabbits.includes(r)) continue;
+// --- GAME LOOP ---
+let lastTime = performance.now();
 
-      if (r.maturityTimer > 0) r.maturityTimer--;
-      if (r.postMateCooldown > 0) r.postMateCooldown--;
+function animate() {
+    requestAnimationFrame(animate);
+    const now = performance.now();
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    if (state.isPlaying && !state.isPaused && !state.isGameOver) {
+        updatePlayer(dt);
+        updateEnemies(dt, now);
+        updateDayNight(dt);
+        updateChests(dt);
+        updateEffects(dt);
 
-      const stage = getGrowthStage(r);
-      r.energy -= r.passiveDrainPerSec * stage.passiveMult * DT;
-      if (r.energy <= 0) {
-        r.energy = 0;
-        killRabbit(r);
-        continue;
-      }
-
-      let wolfInSense = false;
-      if (isHuntPhase && wolf) {
-        const dx = wolf.x - r.x;
-        const dy = wolf.y - r.y;
-        if (dx * dx + dy * dy <= r.senseRadius * r.senseRadius) {
-          wolfInSense = true;
-        }
-      }
-
-      if (wolfInSense) {
-        r.sitTicks = 0;
-        r.mateTouchTicks = 0;
-        r.matePartnerId = null;
-        if (r.state !== 'fleeing') {
-          requestTaskChange(r, 'fleeing');
-        }
-      } else if (!isHuntPhase && canReproduce(r)) {
-        if (r.state !== 'mate') {
-          r.sitTicks = 0;
-          requestTaskChange(r, 'mate');
-        }
-      } else {
-        if (r.state === 'fleeing' || r.state === 'mate') {
-          r.mateTouchTicks = 0;
-          r.matePartnerId = null;
-          requestTaskChange(r, 'wandering');
-        }
-      }
-
-      if (r.switchDelayTicks > 0) {
-        r.switchDelayTicks--;
-        if (r.switchDelayTicks === 0 && r.pendingState) {
-          r.state = r.pendingState;
-          r.pendingState = null;
-        }
-        continue;
-      }
-
-      if (r.state === 'sitting') {
-        r.sitTicks--;
-        if (r.sitTicks <= 0) {
-          requestTaskChange(r, 'wandering');
-        }
-        continue;
-      }
-
-      if (r.state === 'mate') {
-        if (!canReproduce(r)) {
-          r.mateTouchTicks = 0;
-          r.matePartnerId = null;
-          requestTaskChange(r, 'wandering');
-          continue;
+        if (isFiring) {
+            shoot();
         }
 
-        let partner = null;
-        if (r.matePartnerId !== null) {
-          partner = rabbits.find(other => other.id === r.matePartnerId);
-          if (!partner || !canReproduce(partner) || !isAdjacent(r, partner)) {
-            partner = null;
-            r.matePartnerId = null;
-            r.mateTouchTicks = 0;
-          }
-        }
-
-        if (!partner) {
-          for (const [dx, dy] of DIRS) {
-            const nx = r.x + dx;
-            const ny = r.y + dy;
-            if (nx >= 0 && nx < GRID_SIZE && ny >= 0 && ny < GRID_SIZE) {
-              const occ = grid[ny][nx];
-              if (occ && occ.type === 'rabbit' && occ.id !== r.id && canReproduce(occ)) {
-                partner = occ;
-                r.matePartnerId = occ.id;
-                r.mateTouchTicks = 0;
-                break;
-              }
+        // Wave Enemy Spawner
+        if (state.enemiesRemainingToSpawn > 0) {
+            state.spawnTimer -= dt;
+            if (state.spawnTimer <= 0) {
+                spawnEnemy();
+                state.enemiesRemainingToSpawn--;
+                state.spawnTimer = Math.max(0.8, 2.2 - state.wave * 0.15);
             }
-          }
         }
 
-        if (partner && isAdjacent(r, partner)) {
-          r.mateTouchTicks++;
-          if (r.mateTouchTicks >= 2 * FPS) {
-            spawnOffspring(r, partner);
-            r.mateTouchTicks = 0;
-            r.matePartnerId = null;
-            r.postMateCooldown = POST_MATE_CD_TICKS;
+        // Chest Spawner (2x faster)
+        state.chestSpawnTimer -= dt;
+        if (state.chestSpawnTimer <= 0) {
+            spawnChest();
+            state.chestSpawnTimer = 2 + Math.random() * 2;
+        }
+    }
 
-            partner.mateTouchTicks = 0;
-            partner.matePartnerId = null;
-            partner.postMateCooldown = POST_MATE_CD_TICKS;
+    renderer.render(scene, camera);
+}
 
-            requestTaskChange(r, 'wandering');
-            requestTaskChange(partner, 'wandering');
-          }
-          continue;
+// --- 2.4-MINUTE DAY / NIGHT CYCLE ---
+function updateDayNight(dt) {
+    state.dayTime = (state.dayTime + dt) % 144; // 144s = 2.4 minutes = 24 hours
+    const hours = (state.dayTime / 144) * 24;
+
+    const sunriseColor = new THREE.Color('#fdba74'); // Warm peach/orange
+    const dayColor = new THREE.Color('#7dd3fc');     // Bright sky blue
+    const sunsetColor = new THREE.Color('#f97316');  // Deep amber/orange
+    const nightColor = new THREE.Color('#0f172a');   // Dark night slate
+
+    let targetSky, targetAmbient, targetSun;
+    if (hours < 2) {
+        // 2 hours Sunrise (05:00 - 07:00)
+        targetSky = sunriseColor;
+        targetAmbient = 0.45;
+        targetSun = 0.55;
+    } else if (hours < 12) {
+        // 10 hours Day (07:00 - 17:00)
+        targetSky = dayColor;
+        targetAmbient = 0.65;
+        targetSun = 0.9;
+    } else if (hours < 14) {
+        // 2 hours Sunset (17:00 - 19:00)
+        targetSky = sunsetColor;
+        targetAmbient = 0.42;
+        targetSun = 0.5;
+    } else {
+        // 10 hours Night (19:00 - 05:00)
+        targetSky = nightColor;
+        targetAmbient = 0.25;
+        targetSun = 0.15;
+    }
+
+    scene.background.lerp(targetSky, dt * 1.5);
+    scene.fog.color.lerp(targetSky, dt * 1.5);
+    ambientLight.intensity = THREE.MathUtils.lerp(ambientLight.intensity, targetAmbient, dt * 1.5);
+    sunLight.intensity = THREE.MathUtils.lerp(sunLight.intensity, targetSun, dt * 1.5);
+
+    updateHUD();
+}
+
+// --- CHEST LIFETIME & BLINKING ---
+function updateChests(dt) {
+    for (let i = chests.length - 1; i >= 0; i--) {
+        const ch = chests[i];
+        ch.userData.life -= dt;
+        ch.rotation.y += dt * 1.2;
+
+        // Collect chest when walking near it
+        const dist = Math.hypot(camera.position.x - ch.position.x, camera.position.z - ch.position.z);
+        if (dist < 2.2) {
+            state.bulletInventory += ch.userData.tier.bullets;
+            spawnParticles(ch.position.clone().add(new THREE.Vector3(0, 0.6, 0)), ch.userData.tier.color, 10);
+            if (audioReady) synthReload.triggerAttackRelease('G5', '32n');
+            scene.remove(ch);
+            chests.splice(i, 1);
+            updateHUD();
+            continue;
         }
 
-        r.moveAccum += r.speed * DT;
-        while (r.moveAccum >= 1.0) {
-          r.moveAccum -= 1.0;
-          const adj = getAdjacentUnoccupied(r.x, r.y);
-          if (adj.length === 0) break;
-
-          let nearestMate = null;
-          let bestDistSq = r.senseRadius * r.senseRadius;
-          for (const other of rabbits) {
-            if (other.id === r.id || !canReproduce(other)) continue;
-            const dx = other.x - r.x;
-            const dy = other.y - r.y;
-            const dSq = dx * dx + dy * dy;
-            if (dSq <= bestDistSq) {
-              bestDistSq = dSq;
-              nearestMate = other;
-            }
-          }
-
-          let chosen = null;
-          if (nearestMate) {
-            let bestStepDist = Infinity;
-            for (const step of adj) {
-              const dSq = (nearestMate.x - step.x) ** 2 + (nearestMate.y - step.y) ** 2;
-              if (dSq < bestStepDist) {
-                bestStepDist = dSq;
-                chosen = step;
-              }
-            }
-          } else {
-            chosen = adj[Math.floor(Math.random() * adj.length)];
-          }
-
-          if (chosen) {
-            grid[r.y][r.x] = null;
-            r.x = chosen.x;
-            r.y = chosen.y;
-            grid[r.y][r.x] = r;
-            r.energy -= 1;
-            if (r.energy <= 0) {
-              r.energy = 0;
-              killRabbit(r);
-              break;
-            }
-          }
+        // Blink during the last 5 seconds
+        if (ch.userData.life <= 5) {
+            ch.visible = Math.floor(ch.userData.life * 6) % 2 === 0;
         }
-        continue;
-      }
 
-      if (r.state === 'fleeing' || r.state === 'wandering') {
-        r.moveAccum += r.speed * DT;
-        while (r.moveAccum >= 1.0) {
-          r.moveAccum -= 1.0;
-          const adj = getAdjacentUnoccupied(r.x, r.y);
-          if (adj.length === 0) break;
-
-          let chosen = null;
-          if (r.state === 'fleeing' && wolf) {
-            let maxWolfDistSq = -1;
-            for (const step of adj) {
-              const dSq = (wolf.x - step.x) ** 2 + (wolf.y - step.y) ** 2;
-              if (dSq > maxWolfDistSq) {
-                maxWolfDistSq = dSq;
-                chosen = step;
-              }
-            }
-          } else {
-            chosen = adj[Math.floor(Math.random() * adj.length)];
-          }
-
-          if (chosen) {
-            grid[r.y][r.x] = null;
-            r.x = chosen.x;
-            r.y = chosen.y;
-            grid[r.y][r.x] = r;
-            r.energy -= 1;
-            if (r.energy <= 0) {
-              r.energy = 0;
-              killRabbit(r);
-              break;
-            }
-
-            if (r.state === 'wandering' && Math.random() < stage.sitChance) {
-              r.sitTicks = randInt(3 * FPS, 10 * FPS);
-              requestTaskChange(r, 'sitting');
-              break;
-            }
-          }
+        if (ch.userData.life <= 0) {
+            scene.remove(ch);
+            chests.splice(i, 1);
         }
-      }
     }
-  }
+}
 
-  function stepTick() {
-    const tickInCycle = totalTicks % CYCLE_TICKS;
-
-    if (tickInCycle === 0 && totalTicks > 0) {
-      cycleCount++;
-      spawnWolf();
-    } else if (tickInCycle === HUNT_TICKS) {
-      despawnWolf();
-    }
-
-    const isHuntPhase = tickInCycle < HUNT_TICKS;
-    if (isHuntPhase) {
-      stepWolf();
-    }
-    stepRabbits(isHuntPhase);
-
-    totalTicks++;
-    if (totalTicks % 30 === 0) {
-      popHistory.push(rabbits.length);
-      if (popHistory.length > 240) popHistory.shift();
-    }
-  }
-
-  function render() {
-    ctx.clearRect(0, 0, simCanvas.width, simCanvas.height);
-
-    ctx.strokeStyle = '#151e32';
-    ctx.lineWidth = 1;
-    for (let i = 0; i <= GRID_SIZE; i++) {
-      const p = i * CELL_PX;
-      ctx.beginPath();
-      ctx.moveTo(p, 0);
-      ctx.lineTo(p, simCanvas.height);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(0, p);
-      ctx.lineTo(simCanvas.width, p);
-      ctx.stroke();
+function updateEffects(dt) {
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        p.vel.y -= 18 * dt;
+        p.mesh.position.addScaledVector(p.vel, dt);
+        p.mesh.rotation.x += dt * 5;
+        p.mesh.rotation.y += dt * 5;
+        if (p.life <= 0) {
+            scene.remove(p.mesh);
+            particles.splice(i, 1);
+        }
     }
 
-    let selected = null;
-    if (selectedEntityId !== null) {
-      if (wolf && wolf.id === selectedEntityId) selected = wolf;
-      else selected = rabbits.find(r => r.id === selectedEntityId) || null;
+    // Bullet Tracers
+    for (let i = tracers.length - 1; i >= 0; i--) {
+        const t = tracers[i];
+        t.life -= dt;
+        if (t.life <= 0) {
+            scene.remove(t.line);
+            tracers.splice(i, 1);
+        }
+    }
+}
+
+// --- START & GAME OVER ---
+function togglePause() {
+    if (!state.isPlaying || state.isGameOver) return;
+
+    state.isPaused = !state.isPaused;
+    isFiring = false;
+
+    const pauseOverlay = document.getElementById('pause-overlay');
+    const crosshair = document.getElementById('crosshair');
+
+    if (state.isPaused) {
+        pauseOverlay.classList.remove('hidden');
+        crosshair.classList.add('hidden');
+        if (document.exitPointerLock) {
+            document.exitPointerLock();
+        }
+    } else {
+        pauseOverlay.classList.add('hidden');
+        crosshair.classList.remove('hidden');
+        lastTime = performance.now();
+        if (renderer && renderer.domElement.requestPointerLock) {
+            renderer.domElement.requestPointerLock();
+        }
+    }
+}
+
+function startGame() {
+    initAudio();
+    state.isPlaying = true;
+    state.isPaused = false;
+    state.isGameOver = false;
+    document.getElementById('pause-overlay').classList.add('hidden');
+    state.score = 0;
+    state.kills = 0;
+    state.wave = 1;
+    state.health = state.maxHealth;
+    state.ammo = state.maxAmmo;
+    state.bulletInventory = 64;
+    state.dayTime = 0;
+    state.chestSpawnTimer = 1.5;
+    state.enemiesRemainingToSpawn = 5;
+    state.spawnTimer = 1;
+
+    // Clear old enemies & chests
+    enemies.forEach(e => scene.remove(e));
+    enemies = [];
+    chests.forEach(c => scene.remove(c));
+    chests = [];
+
+    updateHUD();
+    syncMobileModeUI();
+    document.getElementById('menu-overlay').classList.add('hidden');
+    document.getElementById('gameover-overlay').classList.add('hidden');
+    document.getElementById('hud').classList.remove('hidden');
+    document.getElementById('crosshair').classList.remove('hidden');
+
+    // Request Pointer Lock on desktop
+    if (document.body.requestPointerLock) {
+        renderer.domElement.requestPointerLock();
+    }
+}
+
+function gameOver() {
+    state.isPlaying = false;
+    state.isGameOver = true;
+    isFiring = false;
+
+    if (document.exitPointerLock) {
+        document.exitPointerLock();
     }
 
-    if (selected && selected.type === 'rabbit') {
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(
-        (selected.x + 0.5) * CELL_PX,
-        (selected.y + 0.5) * CELL_PX,
-        selected.senseRadius * CELL_PX,
-        0,
-        Math.PI * 2
-      );
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.restore();
+    document.getElementById('final-wave').textContent = state.wave;
+    document.getElementById('final-kills').textContent = state.kills;
+    document.getElementById('final-score').textContent = state.score;
+
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('crosshair').classList.add('hidden');
+    document.getElementById('gameover-overlay').classList.remove('hidden');
+}
+function syncMobileModeUI() {
+    document.body.classList.toggle('mobile-mode', state.mobileMode);
+
+    const arrowPad = document.getElementById('hud-arrow-pad');
+    if (arrowPad) {
+        arrowPad.classList.toggle('hidden', !state.mobileMode);
+        arrowPad.classList.toggle('grid', state.mobileMode);
     }
 
-    for (const r of rabbits) {
-      const stage = getGrowthStage(r);
-      let color = '#38bdf8';
-      if (r.state === 'fleeing') color = '#facc15';
-      else if (r.state === 'mate') color = '#ec4899';
-      else if (r.state === 'sitting') color = '#f59e0b';
-      else if (stage.name === 'Baby') color = '#f8fafc';
-      else if (stage.name === 'Child') color = '#94a3b8';
-      else if (stage.name === 'Teen') color = '#64748b';
-      else if (r.postMateCooldown > 0) color = '#f97316';
-
-      let pad = 2;
-      if (stage.name === 'Baby') pad = 4.2;
-      else if (stage.name === 'Child') pad = 3.2;
-      else if (stage.name === 'Teen') pad = 2.5;
-
-      ctx.fillStyle = color;
-      ctx.fillRect(
-        r.x * CELL_PX + pad,
-        r.y * CELL_PX + pad,
-        CELL_PX - pad * 2,
-        CELL_PX - pad * 2
-      );
-
-      if (selected && selected.id === r.id) {
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(r.x * CELL_PX + 1, r.y * CELL_PX + 1, CELL_PX - 2, CELL_PX - 2);
-      }
+    const mobileBtn = document.getElementById('mobile-mode-btn');
+    if (mobileBtn) {
+        mobileBtn.textContent = `Mobile Mode: ${state.mobileMode ? 'ON' : 'OFF'}`;
+        mobileBtn.classList.toggle('border-emerald-400', state.mobileMode);
+        mobileBtn.classList.toggle('text-emerald-300', state.mobileMode);
+        mobileBtn.classList.toggle('border-slate-600', !state.mobileMode);
+        mobileBtn.classList.toggle('text-slate-200', !state.mobileMode);
     }
-
-    if (wolf) {
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(
-        wolf.x * CELL_PX + 1,
-        wolf.y * CELL_PX + 1,
-        CELL_PX - 2,
-        CELL_PX - 2
-      );
-      if (selected && selected.id === wolf.id) {
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(wolf.x * CELL_PX + 0.5, wolf.y * CELL_PX + 0.5, CELL_PX - 1, CELL_PX - 1);
-      }
-    }
-
-    renderChart();
-  }
-
-  function renderChart() {
-    const w = chartCanvas.width;
-    const h = chartCanvas.height;
-    cctx.clearRect(0, 0, w, h);
-
-    if (popHistory.length < 2) return;
-    const maxVal = Math.max(60, ...popHistory);
-
-    cctx.strokeStyle = '#38bdf8';
-    cctx.lineWidth = 2;
-    cctx.beginPath();
-    popHistory.forEach((val, idx) => {
-      const px = (idx / (popHistory.length - 1)) * (w - 16) + 8;
-      const py = h - 10 - (val / maxVal) * (h - 20);
-      if (idx === 0) cctx.moveTo(px, py);
-      else cctx.lineTo(px, py);
+}
+// --- INPUT & EVENT LISTENERS ---
+function setupEvents() {
+    // Resize
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
     });
-    cctx.stroke();
 
-    cctx.fillStyle = '#94a3b8';
-    cctx.font = '11px sans-serif';
-    cctx.fillText(`Peak: ${Math.max(...popHistory)}`, 10, 14);
-  }
-
-  function updateUI() {
-    const tickInCycle = totalTicks % CYCLE_TICKS;
-    const isHuntPhase = tickInCycle < HUNT_TICKS;
-
-    const banner = document.getElementById('phaseBanner');
-    const title = document.getElementById('phaseTitle');
-    const timer = document.getElementById('phaseTimer');
-    const prog = document.getElementById('phaseProgress');
-
-    if (isHuntPhase) {
-      const rem = ((HUNT_TICKS - tickInCycle) / FPS).toFixed(1);
-      banner.className = 'phase-banner phase-hunt';
-      title.textContent = wolf ? 'PHASE 1: WOLF HUNT' : 'PHASE 1: HUNT (WOLF STARVED)';
-      timer.textContent = `${rem}s left`;
-      prog.style.background = 'var(--hunt)';
-      prog.style.width = `${(tickInCycle / HUNT_TICKS) * 100}%`;
-    } else {
-      const mateElapsed = tickInCycle - HUNT_TICKS;
-      const rem = ((MATE_TICKS - mateElapsed) / FPS).toFixed(1);
-      banner.className = 'phase-banner phase-mate';
-      title.textContent = 'PHASE 2: MATE MODE';
-      timer.textContent = `${rem}s left`;
-      prog.style.background = 'var(--mate)';
-      prog.style.width = `${(mateElapsed / MATE_TICKS) * 100}%`;
-    }
-
-    let adults = 0, babies = 0, children = 0, teens = 0;
-    for (const r of rabbits) {
-      const st = getGrowthStage(r).name;
-      if (st === 'Adult') adults++;
-      else if (st === 'Baby') babies++;
-      else if (st === 'Child') children++;
-      else teens++;
-    }
-
-    document.getElementById('statPop').textContent = rabbits.length;
-    document.getElementById('statPopBreak').textContent = `${adults} Adt • ${babies}B / ${children}C / ${teens}T`;
-    document.getElementById('statTime').textContent = `Cycle ${cycleCount} • ${(totalTicks / FPS).toFixed(1)}s`;
-
-    if (wolf) {
-      document.getElementById('statWolfEnergy').textContent = `${Math.ceil(wolf.energy)} / 1000`;
-      document.getElementById('statWolfStats').textContent = `${wolf.speed.toFixed(2)} t/s • ${wolf.kills} kills`;
-    } else {
-      document.getElementById('statWolfEnergy').textContent = isHuntPhase ? '0 (Starved)' : 'Inactive';
-      document.getElementById('statWolfStats').textContent = isHuntPhase ? 'Dead • -' : 'Next cycle';
-    }
-
-    document.getElementById('statLife').textContent = `${totalBirths} / ${totalDeaths}`;
-
-    if (rabbits.length > 0) {
-      const avgSense = (rabbits.reduce((s, r) => s + r.senseRadius, 0) / rabbits.length).toFixed(1);
-      const avgSpd = (rabbits.reduce((s, r) => s + r.speed, 0) / rabbits.length).toFixed(2);
-      const avgReact = Math.round(rabbits.reduce((s, r) => s + r.reactionMs, 0) / rabbits.length);
-      document.getElementById('statGenes').textContent = `${avgSense}r • ${avgSpd}t/s • ${avgReact}ms`;
-    } else {
-      document.getElementById('statGenes').textContent = 'Extinct';
-    }
-
-    const insp = document.getElementById('inspectorBox');
-    if (selectedEntityId !== null) {
-      if (wolf && wolf.id === selectedEntityId) {
-        insp.innerHTML = `<strong>Wolf #${wolf.id}</strong> (${wolf.x}, ${wolf.y})<br>
-          Energy: <strong>${wolf.energy.toFixed(1)} / 1000</strong> (2 energy/tile)<br>
-          Speed: <strong>${wolf.speed.toFixed(2)} tiles/sec</strong> (+10%/kill) &bull; Kills: <strong>${wolf.kills}</strong>`;
-      } else {
-        const r = rabbits.find(x => x.id === selectedEntityId);
-        if (r) {
-          const st = getGrowthStage(r);
-          const effectivePassive = (r.passiveDrainPerSec * st.passiveMult).toFixed(2);
-          let statusStr = `<strong>${st.name}</strong> (${Math.round(st.passiveMult * 100)}% passive upkeep, ${Math.round(st.sitChance * 100)}% sit/step)`;
-          if (r.maturityTimer > 0) {
-            statusStr += ` &bull; Adult in <strong>${(r.maturityTimer / FPS).toFixed(1)}s</strong>`;
-          } else if (r.postMateCooldown > 0) {
-            statusStr += ` &bull; Mate CD: <strong>${(r.postMateCooldown / FPS).toFixed(1)}s</strong>`;
-          } else {
-            statusStr += ` &bull; <strong>Ready to Mate</strong>`;
-          }
-          insp.innerHTML = `<strong>Rabbit #${r.id}</strong> (${r.x}, ${r.y}) &bull; Task: <strong>${r.state.toUpperCase()}</strong><br>
-            Stage: ${statusStr}<br>
-            Energy: <strong>${r.energy.toFixed(1)}</strong> (-${effectivePassive}/s passive + 1/tile) &bull; Litter: <strong>${Math.floor(r.energy / 40)}</strong><br>
-            Speed: <strong>${r.speed.toFixed(2)} t/s</strong> &bull; Sense: <strong>${r.senseRadius.toFixed(1)}r</strong> &bull; React: <strong>${Math.round(r.reactionMs)}ms</strong>`;
-        } else {
-          insp.textContent = 'Selected entity died or despawned. Click another tile to inspect.';
-          selectedEntityId = null;
-        }
-      }
-    }
-  }
-
-  simCanvas.addEventListener('click', (e) => {
-    const rect = simCanvas.getBoundingClientRect();
-    const scaleX = simCanvas.width / rect.width;
-    const scaleY = simCanvas.height / rect.height;
-    const gx = Math.floor(((e.clientX - rect.left) * scaleX) / CELL_PX);
-    const gy = Math.floor(((e.clientY - rect.top) * scaleY) / CELL_PX);
-    if (gx >= 0 && gx < GRID_SIZE && gy >= 0 && gy < GRID_SIZE) {
-      const occ = grid[gy][gx];
-      selectedEntityId = occ ? occ.id : null;
-      updateUI();
-      render();
-    }
-  });
-
-  document.getElementById('btnToggle').addEventListener('click', (e) => {
-    running = !running;
-    e.target.textContent = running ? 'Pause' : 'Resume';
-  });
-
-  document.getElementById('btnStep').addEventListener('click', () => {
-    running = false;
-    document.getElementById('btnToggle').textContent = 'Resume';
-    stepTick();
-    updateUI();
-    render();
-  });
-
-  document.getElementById('btnReset').addEventListener('click', () => {
-    initSim();
-  });
-
-  document.querySelectorAll('.speed-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active-speed'));
-      btn.classList.add('active-speed');
-      speedMult = parseInt(btn.dataset.mult, 10);
+    // Buttons
+    document.getElementById('mobile-mode-btn').addEventListener('click', () => {
+        state.mobileMode = !state.mobileMode;
+        syncMobileModeUI();
     });
-  });
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('restart-btn').addEventListener('click', startGame);
+    syncMobileModeUI();
+    document.getElementById('resume-btn').addEventListener('click', () => {
+        if (state.isPaused) togglePause();
+    });
 
-  function loop() {
-    if (running) {
-      for (let i = 0; i < speedMult; i++) {
-        stepTick();
-      }
-      updateUI();
-      render();
+    // Keyboard
+    window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'p') {
+            togglePause();
+            return;
+        }
+        if (state.isPaused) return;
+        if (k === 'w' || k === 'arrowup') keys.w = true;
+        if (k === 's' || k === 'arrowdown') keys.s = true;
+        if (k === 'a' || k === 'arrowleft') keys.a = true;
+        if (k === 'd' || k === 'arrowright') keys.d = true;
+        if (k === ' ') keys.space = true;
+        if (k === 'r') reload();
+    });
+
+    window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || k === 'arrowup') keys.w = false;
+        if (k === 's' || k === 'arrowdown') keys.s = false;
+        if (k === 'a' || k === 'arrowleft') keys.a = false;
+        if (k === 'd' || k === 'arrowright') keys.d = false;
+        if (k === ' ') keys.space = false;
+    });
+
+    // Pointer Lock & Mouse Aim
+    document.addEventListener('pointerlockchange', () => {
+        isPointerLocked = document.pointerLockElement === renderer.domElement;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (!state.isPlaying || !isPointerLocked) return;
+        const sensitivity = 0.0022;
+        player.yaw -= e.movementX * sensitivity;
+        player.pitch -= e.movementY * sensitivity;
+    });
+
+    // Mouse Shoot
+    renderer.domElement.addEventListener('mousedown', (e) => {
+        if (state.isPlaying && e.button === 0) {
+            if (!isPointerLocked && renderer.domElement.requestPointerLock) {
+                renderer.domElement.requestPointerLock();
+            }
+            isFiring = true;
+            shoot();
+        }
+    });
+    window.addEventListener('mouseup', () => { isFiring = false; });
+
+    // Mobile Touch Look (Dragging on canvas)
+    renderer.domElement.addEventListener('touchstart', (e) => {
+        if (!state.isPlaying) return;
+        const t = e.touches[0];
+        lastTouchX = t.clientX;
+        lastTouchY = t.clientY;
+    }, { passive: true });
+
+    renderer.domElement.addEventListener('touchmove', (e) => {
+        if (!state.isPlaying) return;
+        const t = e.touches[0];
+        const dx = t.clientX - lastTouchX;
+        const dy = t.clientY - lastTouchY;
+        player.yaw -= dx * 0.006;
+        player.pitch -= dy * 0.006;
+        lastTouchX = t.clientX;
+        lastTouchY = t.clientY;
+    }, { passive: true });
+
+    // Mobile Touch D-Pad & Actions
+    const bindTouch = (id, keyProp) => {
+        const el = document.getElementById(id);
+        el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[keyProp] = true; });
+        el.addEventListener('touchend', (e) => { e.preventDefault(); keys[keyProp] = false; });
+    };
+    bindTouch('btn-up', 'w');
+    bindTouch('btn-down', 's');
+    bindTouch('btn-left', 'a');
+    bindTouch('btn-right', 'd');
+    bindTouch('btn-jump', 'space');
+
+    document.getElementById('btn-fire').addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        isFiring = true;
+        shoot();
+    });
+    document.getElementById('btn-fire').addEventListener('touchend', (e) => {
+        e.preventDefault();
+        isFiring = false;
+    });
+    document.getElementById('btn-reload').addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        reload();
+    });
+}
+
+// Wait for explicit user click before initializing WebGL & audio
+let gameInitialized = false;
+
+function handleInitialStart() {
+    if (gameInitialized) return;
+    gameInitialized = true;
+    document.getElementById('startup-overlay').classList.add('hidden');
+    document.getElementById('menu-overlay').classList.remove('hidden');
+    init();
+    initAudio();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    const startGateBtn = document.getElementById('click-to-start-btn');
+    if (startGateBtn) {
+        startGateBtn.addEventListener('click', handleInitialStart);
     }
-    requestAnimationFrame(loop);
-  }
-
-  initSim();
-  requestAnimationFrame(loop);
-})();
+});
 </script>
 </body>
 </html>
