@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rabbit & Wolf Ecosystem Simulation (60 FPS - v6)</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --hunt: #ef4444;
+    --mate: #ec4899;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --orange: #f97316;
+    --baby: #e2e8f0;
+    --child: #94a3b8;
+    --teen: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    padding: 16px;
+    gap: 16px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 20px;
+    gap: 12px;
+  }
+  h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: 0.3px; }
+  .subtitle { font-size: 0.8rem; color: var(--muted); }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  button {
+    background: #334155;
+    color: var(--text);
+    border: 1px solid #475569;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button:hover { background: #475569; }
+  button.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+  button.primary:hover { background: #7dd3fc; }
+  button.active-speed { background: var(--green); color: #052e16; border-color: var(--green); }
+  .main-layout {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 1020px) {
+    .main-layout { grid-template-columns: 1fr; }
+  }
+  .canvas-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  canvas#simCanvas {
+    background: #090d16;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: crosshair;
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    justify-content: center;
+  }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .card h2 {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .phase-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-bottom: 10px;
+  }
+  .phase-hunt { background: rgba(239, 68, 68, 0.18); border: 1px solid rgba(239, 68, 68, 0.5); color: #fca5a5; }
+  .phase-mate { background: rgba(236, 72, 153, 0.18); border: 1px solid rgba(236, 72, 153, 0.5); color: #f9a8d4; }
+  .progress-bar {
+    width: 100%;
+    height: 8px;
+    background: #0f172a;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill { height: 100%; width: 0%; transition: width 0.05s linear; }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .stat-box {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+  }
+  .stat-label { font-size: 0.72rem; color: var(--muted); margin-bottom: 3px; }
+  .stat-val { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  canvas#chartCanvas {
+    width: 100%;
+    height: 130px;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: block;
+  }
+  .inspector {
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--muted);
+    min-height: 76px;
+  }
+  .inspector strong { color: var(--text); }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Rabbit &amp; Wolf Ecosystem Simulation (v6)</h1>
+    <div class="subtitle">50&times;50 Grid &bull; 60 FPS &bull; Baby/Child/Teen Growth Stages (60s) &bull; 30s Post-Mate Cooldown</div>
+  </div>
+  <div class="controls">
+    <button id="btnToggle" class="primary">Pause</button>
+    <button id="btnStep">Step +1 Tick</button>
+    <button id="btnReset">Reset</button>
+    <span style="color:var(--muted);font-size:0.8rem;margin-left:6px;">Speed:</span>
+    <button class="speed-btn active-speed" data-mult="1">1x</button>
+    <button class="speed-btn" data-mult="2">2x</button>
+    <button class="speed-btn" data-mult="5">5x</button>
+    <button class="speed-btn" data-mult="15">15x</button>
+  </div>
+</header>
+
+<div class="main-layout">
+  <div class="canvas-card">
+    <canvas id="simCanvas" width="650" height="650"></canvas>
+    <div class="legend">
+      <div class="legend-item"><span class="dot" style="background:#ef4444;"></span>Wolf</div>
+      <div class="legend-item"><span class="dot" style="background:#f8fafc;width:7px;height:7px;"></span>Baby (0–6.7s)</div>
+      <div class="legend-item"><span class="dot" style="background:#94a3b8;width:9px;height:9px;"></span>Child (6.7–40s)</div>
+      <div class="legend-item"><span class="dot" style="background:#64748b;width:10px;height:10px;"></span>Teen (40–60s)</div>
+      <div class="legend-item"><span class="dot" style="background:#38bdf8;"></span>Adult Ready</div>
+      <div class="legend-item"><span class="dot" style="background:#f97316;"></span>Post-Mate CD</div>
+      <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span>Sitting</div>
+      <div class="legend-item"><span class="dot" style="background:#facc15;"></span>Fleeing</div>
+      <div class="legend-item"><span class="dot" style="background:#ec4899;"></span>Mating</div>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="card">
+      <h2>35-Second Cycle Loop</h2>
+      <div id="phaseBanner" class="phase-banner phase-hunt">
+        <span id="phaseTitle">PHASE 1: WOLF HUNT</span>
+        <span id="phaseTimer">15.0s left</span>
+      </div>
+      <div class="progress-bar">
+        <div id="phaseProgress" class="progress-fill" style="background:var(--hunt);"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Population &amp; Wolf Telemetry</h2>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Alive Rabbits (Adult / Juv)</div>
+          <div class="stat-val" id="statPop">50</div>
+          <div class="stat-sub" id="statPopBreak">50 Adt &bull; 0B / 0C / 0T</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Cycle / Elapsed Time</div>
+          <div class="stat-val" id="statTime">Cycle 1 &bull; 0.0s</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Wolf Energy (1,000 Max)</div>
+          <div class="stat-val" id="statWolfEnergy">1000 / 1000</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Wolf Speed / Hunt Kills</div>
+          <div class="stat-val" id="statWolfStats">1.25 t/s &bull; 0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Total Births / Deaths</div>
+          <div class="stat-val" id="statLife">0 / 0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Avg Sense / Speed / React</div>
+          <div class="stat-val" id="statGenes">-</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Population History</h2>
+      <canvas id="chartCanvas" width="420" height="130"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>Tile Inspector (Click any entity on grid)</h2>
+      <div class="inspector" id="inspectorBox">
+        Click on a rabbit or wolf on the grid to inspect its growth stage, energy, passive upkeep multiplier, cooldowns, speed, reaction delay, and sense radius.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const GRID_SIZE = 50;
+  const FPS = 60;
+  const DT = 1 / FPS;
+  const HUNT_TICKS = 15 * FPS;
+  const MATE_TICKS = 20 * FPS;
+  const CYCLE_TICKS = HUNT_TICKS + MATE_TICKS;
+  const MATURITY_TICKS = 60 * FPS;   // 3,600 ticks (60 seconds)
+  const BABY_END_TICKS = 400;        // 11.11% of 3,600 = 400 ticks (6.67s)
+  const CHILD_END_TICKS = 2400;      // +55.56% of 3,600 = 2,000 ticks (40.00s)
+  const POST_MATE_CD_TICKS = 30 * FPS; // 1,800 ticks (30 seconds)
+  const CELL_PX = 650 / GRID_SIZE;
+
+  const simCanvas = document.getElementById('simCanvas');
+  const ctx = simCanvas.getContext('2d');
+  const chartCanvas = document.getElementById('chartCanvas');
+  const cctx = chartCanvas.getContext('2d');
+
+  let running = true;
+  let speedMult = 1;
+  let totalTicks = 0;
+  let cycleCount = 1;
+  let totalBirths = 0;
+  let totalDeaths = 0;
+  let nextId = 1;
+
+  let grid = [];
+  let rabbits = [];
+  let wolf = null;
+  let selectedEntityId = null;
+  let popHistory = [];
+
+  const DIRS = [
+    [-1, -1], [0, -1], [1, -1],
+    [-1,  0],          [1,  0],
+    [-1,  1], [0,  1], [1,  1]
+  ];
+
+  function randRange(min, max) {
+    return min + Math.random() * (max - min);
+  }
+
+  function randInt(min, max) {
+    return Math.floor(randRange(min, max + 1));
+  }
+
+  function countSensedTiles(radius) {
+    let count = 0;
+    const rInt = Math.ceil(radius);
+    const rSq = radius * radius;
+    for (let dy = -rInt; dy <= rInt; dy++) {
+      for (let dx = -rInt; dx <= rInt; dx++) {
+        if (dx * dx + dy * dy <= rSq) count++;
+      }
+    }
+    return count;
+  }
+
+  function createGrid() {
+    grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+  }
+
+  function getRandomUnoccupied() {
+    for (let attempt = 0; attempt < 500; attempt++) {
+      const x = randInt(0, GRID_SIZE - 1);
+      const y = randInt(0, GRID_SIZE - 1);
+      if (!grid[y][x]) return { x, y };
+    }
+    const empty = [];
+    for (let y = 0; y < GRID_SIZE; y++) {
+      for (let x = 0; x < GRID_SIZE; x++) {
+        if (!grid[y][x]) empty.push({ x, y });
+      }
+    }
+    if (empty.length === 0) return null;
+    return empty[Math.floor(Math.random() * empty.length)];
+  }
+
+  function getNearestUnoccupied(cx, cy) {
+    for (let r = 1; r <= 12; r++) {
+      const candidates = [];
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          const nx = cx + dx;
+          const ny = cy + dy;
+          if (nx >= 0 && nx < GRID_SIZE && ny >= 0 && ny < GRID_SIZE && !grid[ny][nx]) {
+            candidates.push({ x: nx, y: ny });
+          }
+        }
+      }
+      if (candidates.length > 0) {
+        return candidates[Math.floor(Math.random() * candidates.length)];
+      }
+    }
+    return getRandomUnoccupied();
+  }
+
+  function getGrowthStage(r) {
+    if (r.maturityTimer <= 0) {
+      return { name: 'Adult', passiveMult: 1.0, sitChance: 0.10 };
+    }
+    const ageTicks = MATURITY_TICKS - r.maturityTimer;
+    if (ageTicks < BABY_END_TICKS) {
+      return { name: 'Baby', passiveMult: 0.30, sitChance: 0.40 };
+    }
+    if (ageTicks < CHILD_END_TICKS) {
+      return { name: 'Child', passiveMult: 0.60, sitChance: 0.25 };
+    }
+    return { name: 'Teen', passiveMult: 0.90, sitChance: 0.15 };
+  }
+
+  function createRabbit(x, y, stats = null, isOffspring = false) {
+    const speed = stats ? stats.speed : randRange(0.70, 1.30);
+    const reactionMs = stats ? stats.reactionMs : randRange(150, 300);
+    const senseRadius = stats ? stats.senseRadius : randInt(3, 7);
+    const sensedTiles = countSensedTiles(senseRadius);
+
+    const reactionEnergyLoss = reactionMs * 0.01;
+    const reactionDrainPerSec = (1 / reactionEnergyLoss) * 2;
+    const sensoryDrainPerSec = sensedTiles * 0.01;
+    const speedDrainPerSec = speed;
+
+    const r = {
+      id: nextId++,
+      type: 'rabbit',
+      x,
+      y,
+      energy: 500,
+      speed,
+      reactionMs,
+      reactionTicks: Math.max(1, Math.round((reactionMs / 1000) * FPS)),
+      senseRadius,
+      sensedTiles,
+      passiveDrainPerSec: reactionDrainPerSec + sensoryDrainPerSec + speedDrainPerSec,
+      moveAccum: 0,
+      state: 'wandering',
+      switchDelayTicks: 0,
+      pendingState: null,
+      sitTicks: 0,
+      matePartnerId: null,
+      mateTouchTicks: 0,
+      maturityTimer: isOffspring ? MATURITY_TICKS : 0,
+      postMateCooldown: 0
+    };
+    grid[y][x] = r;
+    rabbits.push(r);
+    return r;
+  }
+
+  function canReproduce(r) {
+    return r.maturityTimer <= 0 && r.postMateCooldown <= 0;
+  }
+
+  function spawnWolf() {
+    const pos = getNearestUnoccupied(25, 25);
+    if (!pos) return;
+    const baseSpeed = randRange(1.0, 1.5);
+    wolf = {
+      id: nextId++,
+      type: 'wolf',
+      x: pos.x,
+      y: pos.y,
+      energy: 1000,
+      baseSpeed,
+      speed: baseSpeed,
+      moveAccum: 0,
+      kills: 0
+    };
+    grid[pos.y][pos.x] = wolf;
+  }
+
+  function despawnWolf() {
+    if (wolf) {
+      if (grid[wolf.y] && grid[wolf.y][wolf.x] === wolf) {
+        grid[wolf.y][wolf.x] = null;
+      }
+      wolf = null;
+    }
+  }
+
+  function initSim() {
+    totalTicks = 0;
+    cycleCount = 1;
+    totalBirths = 0;
+    totalDeaths = 0;
+    nextId = 1;
+    rabbits = [];
+    wolf = null;
+    selectedEntityId = null;
+    popHistory = [];
+    createGrid();
+
+    for (let i = 0; i < 50; i++) {
+      const pos = getRandomUnoccupied();
+      if (pos) createRabbit(pos.x, pos.y, null, false);
+    }
+    spawnWolf();
+    popHistory.push(rabbits.length);
+    updateUI();
+    render();
+  }
+
+  function getAdjacentUnoccupied(x, y) {
+    const list = [];
+    for (const [dx, dy] of DIRS) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx >= 0 && nx < GRID_SIZE && ny >= 0 && ny < GRID_SIZE && !grid[ny][nx]) {
+        list.push({ x: nx, y: ny });
+      }
+    }
+    return list;
+  }
+
+  function isAdjacent(a, b) {
+    return Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1 && !(a.x === b.x && a.y === b.y);
+  }
+
+  function requestTaskChange(r, newState) {
+    if (r.state === newState && !r.pendingState) return;
+    if (r.pendingState === newState) return;
+    r.pendingState = newState;
+    r.switchDelayTicks = r.reactionTicks;
+  }
+
+  function inheritStat(valA, valB) {
+    const mid = (valA + valB) / 2;
+    const pct = randRange(0.01, 0.03);
+    const sign = Math.random() < 0.5 ? -1 : 1;
+    return mid * (1 + sign * pct);
+  }
+
+  function spawnOffspring(parentA, parentB) {
+    const count = Math.floor(parentA.energy / 40);
+    if (count <= 0) return;
+
+    const childStats = {
+      speed: Math.max(0.2, inheritStat(parentA.speed, parentB.speed)),
+      reactionMs: Math.max(30, inheritStat(parentA.reactionMs, parentB.reactionMs)),
+      senseRadius: Math.max(1.5, Math.min(12, inheritStat(parentA.senseRadius, parentB.senseRadius)))
+    };
+
+    for (let i = 0; i < count; i++) {
+      const pos = getNearestUnoccupied(parentA.x, parentA.y);
+      if (!pos) break;
+      createRabbit(pos.x, pos.y, childStats, true);
+      totalBirths++;
+    }
+  }
+
+  function killRabbit(r) {
+    if (grid[r.y][r.x] === r) grid[r.y][r.x] = null;
+    const idx = rabbits.indexOf(r);
+    if (idx !== -1) rabbits.splice(idx, 1);
+    totalDeaths++;
+  }
+
+  function stepWolf() {
+    if (!wolf || rabbits.length === 0) return;
+    wolf.moveAccum += wolf.speed * DT;
+
+    while (wolf && wolf.moveAccum >= 1.0 && rabbits.length > 0 && wolf.energy > 0) {
+      wolf.moveAccum -= 1.0;
+
+      let nearest = null;
+      let bestDistSq = Infinity;
+      for (const r of rabbits) {
+        const dx = r.x - wolf.x;
+        const dy = r.y - wolf.y;
+        const dSq = dx * dx + dy * dy;
+        if (dSq < bestDistSq) {
+          bestDistSq = dSq;
+          nearest = r;
+        }
+      }
+      if (!nearest) break;
+
+      let bestStep = null;
+      let bestStepDistSq = Infinity;
+
+      for (const [dx, dy] of DIRS) {
+        const nx = wolf.x + dx;
+        const ny = wolf.y + dy;
+        if (nx < 0 || nx >= GRID_SIZE || ny < 0 || ny >= GRID_SIZE) continue;
+        const occupant = grid[ny][nx];
+        if (occupant && occupant.type !== 'rabbit') continue;
+
+        const dSq = (nearest.x - nx) * (nearest.x - nx) + (nearest.y - ny) * (nearest.y - ny);
+        if (dSq < bestStepDistSq) {
+          bestStepDistSq = dSq;
+          bestStep = { x: nx, y: ny };
+        }
+      }
+
+      if (!bestStep) break;
+
+      const targetOccupant = grid[bestStep.y][bestStep.x];
+      if (targetOccupant && targetOccupant.type === 'rabbit') {
+        killRabbit(targetOccupant);
+        wolf.kills++;
+        wolf.speed *= 1.10;
+      }
+
+      grid[wolf.y][wolf.x] = null;
+      wolf.x = bestStep.x;
+      wolf.y = bestStep.y;
+      grid[wolf.y][wolf.x] = wolf;
+
+      wolf.energy = Math.max(0, wolf.energy - 2);
+      if (wolf.energy <= 0) {
+        despawnWolf();
+        break;
+      }
+    }
+  }
+
+  function stepRabbits(isHuntPhase) {
+    const snapshot = [...rabbits];
+    for (const r of snapshot) {
+      if (r.energy <= 0 || !rabbits.includes(r)) continue;
+
+      if (r.maturityTimer > 0) r.maturityTimer--;
+      if (r.postMateCooldown > 0) r.postMateCooldown--;
+
+      const stage = getGrowthStage(r);
+      r.energy -= r.passiveDrainPerSec * stage.passiveMult * DT;
+      if (r.energy <= 0) {
+        r.energy = 0;
+        killRabbit(r);
+        continue;
+      }
+
+      let wolfInSense = false;
+      if (isHuntPhase && wolf) {
+        const dx = wolf.x - r.x;
+        const dy = wolf.y - r.y;
+        if (dx * dx + dy * dy <= r.senseRadius * r.senseRadius) {
+          wolfInSense = true;
+        }
+      }
+
+      if (wolfInSense) {
+        r.sitTicks = 0;
+        r.mateTouchTicks = 0;
+        r.matePartnerId = null;
+        if (r.state !== 'fleeing') {
+          requestTaskChange(r, 'fleeing');
+        }
+      } else if (!isHuntPhase && canReproduce(r)) {
+        if (r.state !== 'mate') {
+          r.sitTicks = 0;
+          requestTaskChange(r, 'mate');
+        }
+      } else {
+        if (r.state === 'fleeing' || r.state === 'mate') {
+          r.mateTouchTicks = 0;
+          r.matePartnerId = null;
+          requestTaskChange(r, 'wandering');
+        }
+      }
+
+      if (r.switchDelayTicks > 0) {
+        r.switchDelayTicks--;
+        if (r.switchDelayTicks === 0 && r.pendingState) {
+          r.state = r.pendingState;
+          r.pendingState = null;
+        }
+        continue;
+      }
+
+      if (r.state === 'sitting') {
+        r.sitTicks--;
+        if (r.sitTicks <= 0) {
+          requestTaskChange(r, 'wandering');
+        }
+        continue;
+      }
+
+      if (r.state === 'mate') {
+        if (!canReproduce(r)) {
+          r.mateTouchTicks = 0;
+          r.matePartnerId = null;
+          requestTaskChange(r, 'wandering');
+          continue;
+        }
+
+        let partner = null;
+        if (r.matePartnerId !== null) {
+          partner = rabbits.find(other => other.id === r.matePartnerId);
+          if (!partner || !canReproduce(partner) || !isAdjacent(r, partner)) {
+            partner = null;
+            r.matePartnerId = null;
+            r.mateTouchTicks = 0;
+          }
+        }
+
+        if (!partner) {
+          for (const [dx, dy] of DIRS) {
+            const nx = r.x + dx;
+            const ny = r.y + dy;
+            if (nx >= 0 && nx < GRID_SIZE && ny >= 0 && ny < GRID_SIZE) {
+              const occ = grid[ny][nx];
+              if (occ && occ.type === 'rabbit' && occ.id !== r.id && canReproduce(occ)) {
+                partner = occ;
+                r.matePartnerId = occ.id;
+                r.mateTouchTicks = 0;
+                break;
+              }
+            }
+          }
+        }
+
+        if (partner && isAdjacent(r, partner)) {
+          r.mateTouchTicks++;
+          if (r.mateTouchTicks >= 2 * FPS) {
+            spawnOffspring(r, partner);
+            r.mateTouchTicks = 0;
+            r.matePartnerId = null;
+            r.postMateCooldown = POST_MATE_CD_TICKS;
+
+            partner.mateTouchTicks = 0;
+            partner.matePartnerId = null;
+            partner.postMateCooldown = POST_MATE_CD_TICKS;
+
+            requestTaskChange(r, 'wandering');
+            requestTaskChange(partner, 'wandering');
+          }
+          continue;
+        }
+
+        r.moveAccum += r.speed * DT;
+        while (r.moveAccum >= 1.0) {
+          r.moveAccum -= 1.0;
+          const adj = getAdjacentUnoccupied(r.x, r.y);
+          if (adj.length === 0) break;
+
+          let nearestMate = null;
+          let bestDistSq = r.senseRadius * r.senseRadius;
+          for (const other of rabbits) {
+            if (other.id === r.id || !canReproduce(other)) continue;
+            const dx = other.x - r.x;
+            const dy = other.y - r.y;
+            const dSq = dx * dx + dy * dy;
+            if (dSq <= bestDistSq) {
+              bestDistSq = dSq;
+              nearestMate = other;
+            }
+          }
+
+          let chosen = null;
+          if (nearestMate) {
+            let bestStepDist = Infinity;
+            for (const step of adj) {
+              const dSq = (nearestMate.x - step.x) ** 2 + (nearestMate.y - step.y) ** 2;
+              if (dSq < bestStepDist) {
+                bestStepDist = dSq;
+                chosen = step;
+              }
+            }
+          } else {
+            chosen = adj[Math.floor(Math.random() * adj.length)];
+          }
+
+          if (chosen) {
+            grid[r.y][r.x] = null;
+            r.x = chosen.x;
+            r.y = chosen.y;
+            grid[r.y][r.x] = r;
+            r.energy -= 1;
+            if (r.energy <= 0) {
+              r.energy = 0;
+              killRabbit(r);
+              break;
+            }
+          }
+        }
+        continue;
+      }
+
+      if (r.state === 'fleeing' || r.state === 'wandering') {
+        r.moveAccum += r.speed * DT;
+        while (r.moveAccum >= 1.0) {
+          r.moveAccum -= 1.0;
+          const adj = getAdjacentUnoccupied(r.x, r.y);
+          if (adj.length === 0) break;
+
+          let chosen = null;
+          if (r.state === 'fleeing' && wolf) {
+            let maxWolfDistSq = -1;
+            for (const step of adj) {
+              const dSq = (wolf.x - step.x) ** 2 + (wolf.y - step.y) ** 2;
+              if (dSq > maxWolfDistSq) {
+                maxWolfDistSq = dSq;
+                chosen = step;
+              }
+            }
+          } else {
+            chosen = adj[Math.floor(Math.random() * adj.length)];
+          }
+
+          if (chosen) {
+            grid[r.y][r.x] = null;
+            r.x = chosen.x;
+            r.y = chosen.y;
+            grid[r.y][r.x] = r;
+            r.energy -= 1;
+            if (r.energy <= 0) {
+              r.energy = 0;
+              killRabbit(r);
+              break;
+            }
+
+            if (r.state === 'wandering' && Math.random() < stage.sitChance) {
+              r.sitTicks = randInt(3 * FPS, 10 * FPS);
+              requestTaskChange(r, 'sitting');
+              break;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  function stepTick() {
+    const tickInCycle = totalTicks % CYCLE_TICKS;
+
+    if (tickInCycle === 0 && totalTicks > 0) {
+      cycleCount++;
+      spawnWolf();
+    } else if (tickInCycle === HUNT_TICKS) {
+      despawnWolf();
+    }
+
+    const isHuntPhase = tickInCycle < HUNT_TICKS;
+    if (isHuntPhase) {
+      stepWolf();
+    }
+    stepRabbits(isHuntPhase);
+
+    totalTicks++;
+    if (totalTicks % 30 === 0) {
+      popHistory.push(rabbits.length);
+      if (popHistory.length > 240) popHistory.shift();
+    }
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, simCanvas.width, simCanvas.height);
+
+    ctx.strokeStyle = '#151e32';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= GRID_SIZE; i++) {
+      const p = i * CELL_PX;
+      ctx.beginPath();
+      ctx.moveTo(p, 0);
+      ctx.lineTo(p, simCanvas.height);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(0, p);
+      ctx.lineTo(simCanvas.width, p);
+      ctx.stroke();
+    }
+
+    let selected = null;
+    if (selectedEntityId !== null) {
+      if (wolf && wolf.id === selectedEntityId) selected = wolf;
+      else selected = rabbits.find(r => r.id === selectedEntityId) || null;
+    }
+
+    if (selected && selected.type === 'rabbit') {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(
+        (selected.x + 0.5) * CELL_PX,
+        (selected.y + 0.5) * CELL_PX,
+        selected.senseRadius * CELL_PX,
+        0,
+        Math.PI * 2
+      );
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (const r of rabbits) {
+      const stage = getGrowthStage(r);
+      let color = '#38bdf8';
+      if (r.state === 'fleeing') color = '#facc15';
+      else if (r.state === 'mate') color = '#ec4899';
+      else if (r.state === 'sitting') color = '#f59e0b';
+      else if (stage.name === 'Baby') color = '#f8fafc';
+      else if (stage.name === 'Child') color = '#94a3b8';
+      else if (stage.name === 'Teen') color = '#64748b';
+      else if (r.postMateCooldown > 0) color = '#f97316';
+
+      let pad = 2;
+      if (stage.name === 'Baby') pad = 4.2;
+      else if (stage.name === 'Child') pad = 3.2;
+      else if (stage.name === 'Teen') pad = 2.5;
+
+      ctx.fillStyle = color;
+      ctx.fillRect(
+        r.x * CELL_PX + pad,
+        r.y * CELL_PX + pad,
+        CELL_PX - pad * 2,
+        CELL_PX - pad * 2
+      );
+
+      if (selected && selected.id === r.id) {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(r.x * CELL_PX + 1, r.y * CELL_PX + 1, CELL_PX - 2, CELL_PX - 2);
+      }
+    }
+
+    if (wolf) {
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(
+        wolf.x * CELL_PX + 1,
+        wolf.y * CELL_PX + 1,
+        CELL_PX - 2,
+        CELL_PX - 2
+      );
+      if (selected && selected.id === wolf.id) {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(wolf.x * CELL_PX + 0.5, wolf.y * CELL_PX + 0.5, CELL_PX - 1, CELL_PX - 1);
+      }
+    }
+
+    renderChart();
+  }
+
+  function renderChart() {
+    const w = chartCanvas.width;
+    const h = chartCanvas.height;
+    cctx.clearRect(0, 0, w, h);
+
+    if (popHistory.length < 2) return;
+    const maxVal = Math.max(60, ...popHistory);
+
+    cctx.strokeStyle = '#38bdf8';
+    cctx.lineWidth = 2;
+    cctx.beginPath();
+    popHistory.forEach((val, idx) => {
+      const px = (idx / (popHistory.length - 1)) * (w - 16) + 8;
+      const py = h - 10 - (val / maxVal) * (h - 20);
+      if (idx === 0) cctx.moveTo(px, py);
+      else cctx.lineTo(px, py);
+    });
+    cctx.stroke();
+
+    cctx.fillStyle = '#94a3b8';
+    cctx.font = '11px sans-serif';
+    cctx.fillText(`Peak: ${Math.max(...popHistory)}`, 10, 14);
+  }
+
+  function updateUI() {
+    const tickInCycle = totalTicks % CYCLE_TICKS;
+    const isHuntPhase = tickInCycle < HUNT_TICKS;
+
+    const banner = document.getElementById('phaseBanner');
+    const title = document.getElementById('phaseTitle');
+    const timer = document.getElementById('phaseTimer');
+    const prog = document.getElementById('phaseProgress');
+
+    if (isHuntPhase) {
+      const rem = ((HUNT_TICKS - tickInCycle) / FPS).toFixed(1);
+      banner.className = 'phase-banner phase-hunt';
+      title.textContent = wolf ? 'PHASE 1: WOLF HUNT' : 'PHASE 1: HUNT (WOLF STARVED)';
+      timer.textContent = `${rem}s left`;
+      prog.style.background = 'var(--hunt)';
+      prog.style.width = `${(tickInCycle / HUNT_TICKS) * 100}%`;
+    } else {
+      const mateElapsed = tickInCycle - HUNT_TICKS;
+      const rem = ((MATE_TICKS - mateElapsed) / FPS).toFixed(1);
+      banner.className = 'phase-banner phase-mate';
+      title.textContent = 'PHASE 2: MATE MODE';
+      timer.textContent = `${rem}s left`;
+      prog.style.background = 'var(--mate)';
+      prog.style.width = `${(mateElapsed / MATE_TICKS) * 100}%`;
+    }
+
+    let adults = 0, babies = 0, children = 0, teens = 0;
+    for (const r of rabbits) {
+      const st = getGrowthStage(r).name;
+      if (st === 'Adult') adults++;
+      else if (st === 'Baby') babies++;
+      else if (st === 'Child') children++;
+      else teens++;
+    }
+
+    document.getElementById('statPop').textContent = rabbits.length;
+    document.getElementById('statPopBreak').textContent = `${adults} Adt • ${babies}B / ${children}C / ${teens}T`;
+    document.getElementById('statTime').textContent = `Cycle ${cycleCount} • ${(totalTicks / FPS).toFixed(1)}s`;
+
+    if (wolf) {
+      document.getElementById('statWolfEnergy').textContent = `${Math.ceil(wolf.energy)} / 1000`;
+      document.getElementById('statWolfStats').textContent = `${wolf.speed.toFixed(2)} t/s • ${wolf.kills} kills`;
+    } else {
+      document.getElementById('statWolfEnergy').textContent = isHuntPhase ? '0 (Starved)' : 'Inactive';
+      document.getElementById('statWolfStats').textContent = isHuntPhase ? 'Dead • -' : 'Next cycle';
+    }
+
+    document.getElementById('statLife').textContent = `${totalBirths} / ${totalDeaths}`;
+
+    if (rabbits.length > 0) {
+      const avgSense = (rabbits.reduce((s, r) => s + r.senseRadius, 0) / rabbits.length).toFixed(1);
+      const avgSpd = (rabbits.reduce((s, r) => s + r.speed, 0) / rabbits.length).toFixed(2);
+      const avgReact = Math.round(rabbits.reduce((s, r) => s + r.reactionMs, 0) / rabbits.length);
+      document.getElementById('statGenes').textContent = `${avgSense}r • ${avgSpd}t/s • ${avgReact}ms`;
+    } else {
+      document.getElementById('statGenes').textContent = 'Extinct';
+    }
+
+    const insp = document.getElementById('inspectorBox');
+    if (selectedEntityId !== null) {
+      if (wolf && wolf.id === selectedEntityId) {
+        insp.innerHTML = `<strong>Wolf #${wolf.id}</strong> (${wolf.x}, ${wolf.y})<br>
+          Energy: <strong>${wolf.energy.toFixed(1)} / 1000</strong> (2 energy/tile)<br>
+          Speed: <strong>${wolf.speed.toFixed(2)} tiles/sec</strong> (+10%/kill) &bull; Kills: <strong>${wolf.kills}</strong>`;
+      } else {
+        const r = rabbits.find(x => x.id === selectedEntityId);
+        if (r) {
+          const st = getGrowthStage(r);
+          const effectivePassive = (r.passiveDrainPerSec * st.passiveMult).toFixed(2);
+          let statusStr = `<strong>${st.name}</strong> (${Math.round(st.passiveMult * 100)}% passive upkeep, ${Math.round(st.sitChance * 100)}% sit/step)`;
+          if (r.maturityTimer > 0) {
+            statusStr += ` &bull; Adult in <strong>${(r.maturityTimer / FPS).toFixed(1)}s</strong>`;
+          } else if (r.postMateCooldown > 0) {
+            statusStr += ` &bull; Mate CD: <strong>${(r.postMateCooldown / FPS).toFixed(1)}s</strong>`;
+          } else {
+            statusStr += ` &bull; <strong>Ready to Mate</strong>`;
+          }
+          insp.innerHTML = `<strong>Rabbit #${r.id}</strong> (${r.x}, ${r.y}) &bull; Task: <strong>${r.state.toUpperCase()}</strong><br>
+            Stage: ${statusStr}<br>
+            Energy: <strong>${r.energy.toFixed(1)}</strong> (-${effectivePassive}/s passive + 1/tile) &bull; Litter: <strong>${Math.floor(r.energy / 40)}</strong><br>
+            Speed: <strong>${r.speed.toFixed(2)} t/s</strong> &bull; Sense: <strong>${r.senseRadius.toFixed(1)}r</strong> &bull; React: <strong>${Math.round(r.reactionMs)}ms</strong>`;
+        } else {
+          insp.textContent = 'Selected entity died or despawned. Click another tile to inspect.';
+          selectedEntityId = null;
+        }
+      }
+    }
+  }
+
+  simCanvas.addEventListener('click', (e) => {
+    const rect = simCanvas.getBoundingClientRect();
+    const scaleX = simCanvas.width / rect.width;
+    const scaleY = simCanvas.height / rect.height;
+    const gx = Math.floor(((e.clientX - rect.left) * scaleX) / CELL_PX);
+    const gy = Math.floor(((e.clientY - rect.top) * scaleY) / CELL_PX);
+    if (gx >= 0 && gx < GRID_SIZE && gy >= 0 && gy < GRID_SIZE) {
+      const occ = grid[gy][gx];
+      selectedEntityId = occ ? occ.id : null;
+      updateUI();
+      render();
+    }
+  });
+
+  document.getElementById('btnToggle').addEventListener('click', (e) => {
+    running = !running;
+    e.target.textContent = running ? 'Pause' : 'Resume';
+  });
+
+  document.getElementById('btnStep').addEventListener('click', () => {
+    running = false;
+    document.getElementById('btnToggle').textContent = 'Resume';
+    stepTick();
+    updateUI();
+    render();
+  });
+
+  document.getElementById('btnReset').addEventListener('click', () => {
+    initSim();
+  });
+
+  document.querySelectorAll('.speed-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active-speed'));
+      btn.classList.add('active-speed');
+      speedMult = parseInt(btn.dataset.mult, 10);
+    });
+  });
+
+  function loop() {
+    if (running) {
+      for (let i = 0; i < speedMult; i++) {
+        stepTick();
+      }
+      updateUI();
+      render();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  initSim();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
