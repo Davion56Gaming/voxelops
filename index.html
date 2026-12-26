@@ -193,16 +193,15 @@
                 </div>
             </div>
 
-            <!-- Bottom Arrow Buttons Between HP & Ammo (Mobile Mode) -->
-            <div id="hud-arrow-pad" class="hidden grid-cols-3 gap-1 w-28 h-24 opacity-90 shrink-0">
+            <!-- Bottom Arrow Buttons (20% Bigger, Expands Right & Top) -->
+            <div id="hud-arrow-pad" class="hidden fixed bottom-4 left-[28%] grid-cols-3 gap-2 w-[349px] h-[299px] opacity-95 shrink-0">
                 <div></div>
-                <button id="btn-up" class="touch-btn bg-slate-800/90 border border-slate-500 rounded-lg text-white font-bold text-xs flex items-center justify-center">▲</button>
+                <button id="btn-up" type="button" class="touch-btn bg-slate-800/90 border-2 border-slate-500 rounded-xl text-white font-bold text-xl flex items-center justify-center">▲</button>
                 <div></div>
-                <button id="btn-left" class="touch-btn bg-slate-800/90 border border-slate-500 rounded-lg text-white font-bold text-xs flex items-center justify-center">◀</button>
-                <button id="btn-down" class="touch-btn bg-slate-800/90 border border-slate-500 rounded-lg text-white font-bold text-xs flex items-center justify-center">▼</button>
-                <button id="btn-right" class="touch-btn bg-slate-800/90 border border-slate-500 rounded-lg text-white font-bold text-xs flex items-center justify-center">▶</button>
+                <button id="btn-left" type="button" class="touch-btn bg-slate-800/90 border-2 border-slate-500 rounded-xl text-white font-bold text-xl flex items-center justify-center">◀</button>
+                <button id="btn-down" type="button" class="touch-btn bg-slate-800/90 border-2 border-slate-500 rounded-xl text-white font-bold text-xl flex items-center justify-center">▼</button>
+                <button id="btn-right" type="button" class="touch-btn bg-slate-800/90 border-2 border-slate-500 rounded-xl text-white font-bold text-xl flex items-center justify-center">▶</button>
             </div>
-
             <!-- Ammo & Weapon -->
             <div class="bg-slate-900/80 border-2 border-slate-700 rounded-xl px-4 py-3 backdrop-blur-sm text-right shrink-0">
                 <div class="text-xs text-amber-400 font-pixel mb-1">BLOCK-47</div>
@@ -218,15 +217,14 @@
 
     <!-- Mobile Touch Controls -->
     <div id="mobile-controls">
-        <div class="w-1"></div>
-
-        <!-- Action Buttons -->
-        <div class="flex flex-col gap-3 items-end">
-            <div class="flex gap-2">
-                <button id="btn-reload" class="touch-btn bg-amber-600/90 border-2 border-amber-400 rounded-full w-14 h-14 text-white font-bold text-xs shadow-lg">R</button>
-                <button id="btn-jump" class="touch-btn bg-blue-600/90 border-2 border-blue-400 rounded-full w-14 h-14 text-white font-bold text-xs shadow-lg">JUMP</button>
+        <!-- Action Buttons (1.5x Bigger, Lower Right Above Ammo Box) -->
+        <div class="fixed right-5 bottom-36 flex flex-col gap-3 items-end pointer-events-none">
+            <div class="flex gap-3">
+                <button id="btn-reload" type="button" class="touch-btn bg-amber-600/90 border-2 border-amber-400 rounded-full w-[84px] h-[84px] text-white font-bold text-base shadow-lg">R</button>
+                <button id="btn-jump" type="button" class="touch-btn bg-blue-600/90 border-2 border-blue-400 rounded-full w-[84px] h-[84px] text-white font-bold text-sm shadow-lg">JUMP</button>
+                <button id="btn-pause" type="button" class="touch-btn bg-emerald-600/90 border-2 border-emerald-400 rounded-full w-[84px] h-[84px] text-white font-bold text-xs shadow-lg">PAUSE</button>
             </div>
-            <button id="btn-fire" class="touch-btn bg-red-600/90 border-4 border-red-400 rounded-full w-20 h-20 text-white font-pixel text-xs shadow-xl active:scale-95">FIRE</button>
+            <button id="btn-fire" class="touch-btn bg-red-600/90 border-4 border-red-400 rounded-full w-[120px] h-[120px] text-white font-pixel text-sm shadow-xl active:scale-95">FIRE</button>
         </div>
     </div>
 <!-- Pause Overlay -->
@@ -1458,6 +1456,13 @@ function setupEvents() {
     document.getElementById('btn-reload').addEventListener('touchstart', (e) => {
         e.preventDefault();
         reload();
+    });
+    document.getElementById('btn-pause').addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        togglePause();
+    });
+    document.getElementById('btn-pause').addEventListener('click', () => {
+        togglePause();
     });
 }
 
