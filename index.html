@@ -94,19 +94,13 @@
         }
 
 /* Mobile Touch Controls */
-        #mobile-controls {
+    #mobile-controls {
             display: none;
             position: absolute;
-            bottom: 16px;
-            left: 16px;
-            right: 16px;
+            inset: 0;
             pointer-events: none;
             z-index: 20;
-            justify-content: space-between;
-            align-items: flex-end;
-            gap: 12px;
         }
-
         body.mobile-mode #mobile-controls {
             display: flex;
         }
@@ -175,9 +169,15 @@
             </div>
         </div>
 
-        <!-- Reload Indicator -->
+        <!-- Reload & Alert Indicators -->
         <div id="reload-prompt" class="hidden self-center bg-red-600/90 text-white font-pixel text-xs sm:text-sm px-4 py-2 rounded-lg border-2 border-red-400 animate-pulse">
             RELOADING...
+        </div>
+        <div id="out-of-ammo-prompt" class="hidden self-center bg-red-600/90 text-white font-pixel text-xs sm:text-sm px-4 py-2 rounded-lg border-2 border-red-400 animate-pulse">
+            OUT OF AMMO!
+        </div>
+        <div id="zombie-speed-prompt" class="hidden self-center bg-red-600/90 text-white font-pixel text-xs sm:text-sm px-4 py-2 rounded-lg border-2 border-red-400 animate-pulse">
+            A zombie or more zombies have exceeded your speed! You can no longer outrun them.
         </div>
 
 <!-- Bottom Bar -->
@@ -217,14 +217,16 @@
 
     <!-- Mobile Touch Controls -->
     <div id="mobile-controls">
-        <!-- Action Buttons (1.5x Bigger, Lower Right Above Ammo Box) -->
-        <div class="fixed right-5 bottom-36 flex flex-col gap-3 items-end pointer-events-none">
+        <!-- Action Buttons (Percentage + Absolute) -->
+        <div class="absolute right-[3%] bottom-[22%] flex flex-col gap-3 items-end pointer-events-none">
             <div class="flex gap-3">
                 <button id="btn-reload" type="button" class="touch-btn bg-amber-600/90 border-2 border-amber-400 rounded-full w-[84px] h-[84px] text-white font-bold text-base shadow-lg">R</button>
-                <button id="btn-jump" type="button" class="touch-btn bg-blue-600/90 border-2 border-blue-400 rounded-full w-[84px] h-[84px] text-white font-bold text-sm shadow-lg">JUMP</button>
                 <button id="btn-pause" type="button" class="touch-btn bg-emerald-600/90 border-2 border-emerald-400 rounded-full w-[84px] h-[84px] text-white font-bold text-xs shadow-lg">PAUSE</button>
             </div>
-            <button id="btn-fire" class="touch-btn bg-red-600/90 border-4 border-red-400 rounded-full w-[120px] h-[120px] text-white font-pixel text-sm shadow-xl active:scale-95">FIRE</button>
+            <div class="flex flex-col gap-3 items-center w-[120px]">
+                <button id="btn-jump" type="button" class="touch-btn bg-blue-600/90 border-2 border-blue-400 rounded-full w-[84px] h-[84px] text-white font-bold text-sm shadow-lg">JUMP</button>
+                <button id="btn-fire" class="touch-btn bg-red-600/90 border-4 border-red-400 rounded-full w-[120px] h-[120px] text-white font-pixel text-sm shadow-xl active:scale-95">FIRE</button>
+            </div>
         </div>
     </div>
 <!-- Pause Overlay -->
@@ -281,9 +283,75 @@
                 Mobile Mode: OFF
             </button>
 
+            <button id="how-to-play-btn" type="button" class="w-full py-3 mb-3 rounded-xl bg-sky-900/70 hover:bg-sky-800/80 border-2 border-sky-400 text-sky-200 font-pixel text-xs cursor-pointer transition">
+                HOW TO PLAY
+            </button>
+
             <button id="start-btn" class="btn-voxel w-full py-4 rounded-xl text-white font-pixel text-base cursor-pointer">
                 DEPLOY NOW
             </button>
+        </div>
+    </div>
+
+    <!-- Scrollable How to Play Modal -->
+    <div id="how-to-play-modal" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border-4 border-sky-500 rounded-2xl p-5 sm:p-7 max-w-lg w-full max-h-[85vh] flex flex-col text-left shadow-2xl">
+            <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-700">
+                <h2 class="text-lg sm:text-xl font-pixel text-sky-400">HOW TO PLAY</h2>
+                <button id="close-how-to-play-btn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-pixel text-xs cursor-pointer">
+                    CLOSE
+                </button>
+            </div>
+
+            <div class="overflow-y-auto pr-1 mt-4 space-y-5 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <section>
+                    <h3 class="font-pixel text-xs text-amber-400 mb-2">AMMO MECHANICS</h3>
+                    <p>
+                        Your <strong class="text-white">BLOCK-47</strong> holds up to <strong class="text-white">30</strong> rounds per magazine and starts with <strong class="text-emerald-400">64</strong> reserve bullets in your inventory.
+                    </p>
+                    <p class="mt-2">
+                        Firing spends 1 round per shot. Reloading takes <strong class="text-white">1.1 seconds</strong> (1100 ms) and moves bullets from your reserve inventory into your magazine. If your magazine hits 0 and you still have reserve ammo, it reloads; if both your magazine and reserve inventory are at <strong class="text-red-400">0</strong>, an <strong class="text-red-400">OUT OF AMMO!</strong> alert appears.
+                    </p>
+                </section>
+
+                <section>
+                    <h3 class="font-pixel text-xs text-rose-400 mb-2">HEALTH MECHANICS</h3>
+                    <p>
+                        You start each match with <strong class="text-white">100 / 100 HP</strong>. Getting hit by a zombie deals <strong class="text-red-400">15 HP</strong> damage (up to once every 0.9 seconds).
+                    </p>
+                    <p class="mt-2">
+                        Clearing a wave restores <strong class="text-emerald-400">+25 HP</strong> up to your 100 HP cap, and collecting HP chests also restores health without exceeding 100 HP.
+                    </p>
+                </section>
+
+                <section>
+                    <h3 class="font-pixel text-xs text-emerald-400 mb-2">AMMO CHEST TIERS</h3>
+                    <p class="mb-2 text-slate-400">
+                        Up to 8 ammo chests can be active at once and last 20 seconds (blinking during the final 5 seconds). Walk near one or shoot it within range to collect reserve bullets—each higher tier is 4× rarer:
+                    </p>
+                    <ul class="space-y-1.5 bg-slate-800/80 border border-slate-700 rounded-xl p-3">
+                        <li><strong class="text-red-400">Red Chest:</strong> +2 reserve bullets (most common)</li>
+                        <li><strong class="text-orange-400">Orange Chest:</strong> +4 reserve bullets</li>
+                        <li><strong class="text-yellow-300">Yellow Chest:</strong> +8 reserve bullets</li>
+                        <li><strong class="text-green-400">Green Chest:</strong> +16 reserve bullets</li>
+                        <li><strong class="text-blue-400">Blue Chest:</strong> +32 reserve bullets</li>
+                        <li><strong class="text-purple-400">Purple Chest:</strong> +64 reserve bullets (rarest)</li>
+                    </ul>
+                </section>
+
+                <section>
+                    <h3 class="font-pixel text-xs text-pink-400 mb-2">HP CHEST TIERS</h3>
+                    <p class="mb-2 text-slate-400">
+                        Up to 8 HP chests can be active at once and also last 20 seconds (blinking in the last 5 seconds). Collect them by walking close or shooting them within range—each higher tier is 2× rarer:
+                    </p>
+                    <ul class="space-y-1.5 bg-slate-800/80 border border-slate-700 rounded-xl p-3">
+                        <li><strong class="text-slate-200">Black Chest:</strong> +1 HP (most common)</li>
+                        <li><strong class="text-amber-600">Brown Chest:</strong> +2 HP</li>
+                        <li><strong class="text-gray-400">Grey Chest:</strong> +4 HP</li>
+                        <li><strong class="text-white">White Chest:</strong> +8 HP (rarest)</li>
+                    </ul>
+                </section>
+            </div>
         </div>
     </div>
 
@@ -337,6 +405,7 @@ const state = {
     bulletInventory: 64,
     isReloading: false,
     lastShotTime: 0,
+    //130
     fireRate: 130, // ms between shots
     enemiesRemainingToSpawn: 0,
     spawnTimer: 0,
@@ -375,6 +444,25 @@ let chests = [];
 let particles = [];
 let obstacles = []; // Bounding boxes for collision detection
 let tracers = [];
+let clouds = [];
+const CLOUD_TIERS = [
+    { name: 'low', speed: 1, y: 24 * 0.95 },
+    { name: 'mid', speed: 2.5, y: 24 * 0.95 * 1.5 },
+    { name: 'high', speed: 5, y: 24 * 0.95 * 2.0 }
+];
+const MORNING_WEATHERS = [
+    { name: 'Clear', icon: '☀️', targetCount: 0 },
+    { name: 'Partly Cloudy', icon: '🌤️', targetCount: 16 },
+    { name: 'Mostly Cloudy', icon: '⛅', targetCount: 128 },
+    { name: 'Almost Cloudy', icon: '🌥️', targetCount: 512 },
+    { name: 'Cloudy', icon: '☁️', targetCount: 4096 }
+];
+let currentWeather = MORNING_WEATHERS[2]; // Default Mostly Cloudy
+let selectedFirstMorningWeather = MORNING_WEATHERS[2]; // Chosen before deploy for first morning
+let hasManualFirstMorningWeather = false;
+let isFirstMorningDeploy = true;
+let wasMorningPhase = true;
+let cloudBaseMaterial = null;
 
 // Loot Chest Tiers (each tier is 4x rarer)
 const CHEST_TIERS = [
@@ -600,19 +688,13 @@ function buildArena() {
     addBlock(-24, 0, 24, 4, 8, 4, stoneMat);
     addBlock(24, 0, 24, 4, 8, 4, stoneMat);
 
-    // Floating Blocky Clouds
-    const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
-    for (let i = 0; i < 12; i++) {
-        const cloud = new THREE.Mesh(
-            new THREE.BoxGeometry(6 + Math.random()*8, 1.5, 4 + Math.random()*6),
-            cloudMat
-        );
-        cloud.position.set(
-            (Math.random() - 0.5) * 90,
-            24 + Math.random() * 8,
-            (Math.random() - 0.5) * 90
-        );
-        scene.add(cloud);
+    // Floating Blocky Clouds (Low, Mid, High)
+    clouds = [];
+    cloudBaseMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
+    currentWeather = MORNING_WEATHERS[2];
+    for (let i = 0; i < currentWeather.targetCount; i++) {
+        const tier = CLOUD_TIERS[i % CLOUD_TIERS.length];
+        spawnCloud(tier, true);
     }
 }
 
@@ -853,13 +935,16 @@ function updateEnemies(dt, now) {
     for (let i = 0; i < enemies.length; i++) {
         const e = enemies[i];
 
-        // Increase this zombie's speed exponentially by 5% every 2 seconds it stays alive
+        // Increase this zombie's speed exponentially by 5% every 4 seconds it stays alive
         e.userData.speedTimer += dt;
-        while (e.userData.speedTimer >= 2) {
-            e.userData.speedTimer -= 2;
+        while (e.userData.speedTimer >= 4) {
+            e.userData.speedTimer -= 4;
             e.userData.speed *= 1.05;
+            if (e.userData.speed > player.speed && !e.userData.exceededPlayerSpeed) {
+                e.userData.exceededPlayerSpeed = true;
+                showAlertBanner('zombie-speed-prompt', 4400);
+            }
         }
-
         const dx = camera.position.x - e.position.x;
         const dz = camera.position.z - e.position.z;
         const dist = Math.hypot(dx, dz);
@@ -1034,6 +1119,9 @@ function shoot() {
     if (now - state.lastShotTime < state.fireRate) return;
 
     if (state.ammo <= 0) {
+        if (state.bulletInventory <= 0) {
+            showAlertBanner('out-of-ammo-prompt', 3500);
+        }
         reload();
         return;
     }
@@ -1126,7 +1214,11 @@ function shoot() {
 }
 
 function reload() {
-    if (state.isReloading || state.ammo === state.maxAmmo || state.bulletInventory <= 0) return;
+    if (state.isReloading || state.ammo === state.maxAmmo) return;
+    if (state.bulletInventory <= 0) {
+        showAlertBanner('out-of-ammo-prompt', 4400);
+        return;
+    }
     state.isReloading = true;
     document.getElementById('reload-prompt').classList.remove('hidden');
     if (audioReady) synthReload.triggerAttackRelease('C4', '16n');
@@ -1186,6 +1278,17 @@ function showHitmarker() {
     setTimeout(() => { hm.style.opacity = '0'; }, 90);
 }
 
+const alertTimeouts = {};
+function showAlertBanner(id, durationMs = 4400) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove('hidden');
+    if (alertTimeouts[id]) clearTimeout(alertTimeouts[id]);
+    alertTimeouts[id] = setTimeout(() => {
+        el.classList.add('hidden');
+    }, durationMs);
+}
+
 function updateHUD() {
     document.getElementById('wave-display').textContent = state.wave;
     document.getElementById('score-display').textContent = state.score;
@@ -1201,18 +1304,19 @@ function updateHUD() {
     const displayMin = Math.floor((totalHours % 1) * 60);
     document.getElementById('time-display').textContent =
         `${String(displayHour).padStart(2, '0')}:${String(displayMin).padStart(2, '0')}`;
+    const weatherTag = currentWeather ? `${currentWeather.icon} ${currentWeather.name}` : '';
     const label = document.getElementById('time-label');
     if (totalHours < 2) {
-        label.textContent = '🌅 SUNRISE';
+        label.textContent = `🌅 SUNRISE • ${weatherTag}`;
         label.className = 'text-xs uppercase font-bold tracking-wider text-orange-400';
     } else if (totalHours < 12) {
-        label.textContent = '☀ DAY';
+        label.textContent = `☀ DAY • ${weatherTag}`;
         label.className = 'text-xs uppercase font-bold tracking-wider text-sky-400';
     } else if (totalHours < 14) {
-        label.textContent = '🌇 SUNSET';
+        label.textContent = `🌇 SUNSET • ${weatherTag}`;
         label.className = 'text-xs uppercase font-bold tracking-wider text-amber-500';
     } else {
-        label.textContent = '🌙 NIGHT';
+        label.textContent = `🌙 NIGHT • ${weatherTag}`;
         label.className = 'text-xs uppercase font-bold tracking-wider text-indigo-400';
     }
 }
@@ -1231,6 +1335,7 @@ function animate() {
         updateDayNight(dt);
         updateChests(dt);
         updateEffects(dt);
+        updateClouds(dt);
 
         if (isFiring) {
             shoot();
@@ -1297,10 +1402,10 @@ function updateDayNight(dt) {
         targetSun = 0.15;
     }
 
-    scene.background.lerp(targetSky, dt * 1.5);
-    scene.fog.color.lerp(targetSky, dt * 1.5);
-    ambientLight.intensity = THREE.MathUtils.lerp(ambientLight.intensity, targetAmbient, dt * 1.5);
-    sunLight.intensity = THREE.MathUtils.lerp(sunLight.intensity, targetSun, dt * 1.5);
+    scene.background.lerp(targetSky, dt * 0.75);
+    scene.fog.color.lerp(targetSky, dt * 0.75);
+    ambientLight.intensity = THREE.MathUtils.lerp(ambientLight.intensity, targetAmbient, dt * 0.75);
+    sunLight.intensity = THREE.MathUtils.lerp(sunLight.intensity, targetSun, dt * 0.75);
 
     updateHUD();
 }
@@ -1357,6 +1462,103 @@ function updateEffects(dt) {
     }
 }
 
+function rollMorningWeather(forceMostlyCloudy = false) {
+    if (forceMostlyCloudy) {
+        currentWeather = hasManualFirstMorningWeather
+            ? selectedFirstMorningWeather
+            : MORNING_WEATHERS[2]; // Mostly Cloudy (32)
+    } else {
+        const idx = Math.floor(Math.random() * MORNING_WEATHERS.length);
+        currentWeather = MORNING_WEATHERS[idx];
+    }
+
+    if (currentWeather.targetCount === 0) {
+        // Clear: mark existing clouds to fade away and disappear; spawn no new clouds
+        for (let i = 0; i < clouds.length; i++) {
+            clouds[i].userData.fadingOut = true;
+        }
+        return;
+    }
+
+    // Ensure existing clouds stay visible; updateClouds will gradually spawn up to targetCount
+    for (let i = 0; i < clouds.length; i++) {
+        clouds[i].userData.fadingOut = false;
+    }
+}
+
+function spawnCloud(tier, randomX = false) {
+    const renderLimit = (scene.fog && scene.fog.far) ? scene.fog.far : camera.far;
+    const mat = (cloudBaseMaterial || new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })).clone();
+    mat.opacity = 0.85;
+
+    const cloud = new THREE.Mesh(
+        new THREE.BoxGeometry(6 + Math.random() * 8, 1.5, 4 + Math.random() * 6),
+        mat
+    );
+    const startX = randomX
+        ? camera.position.x + (Math.random() * 2 - 1) * (renderLimit * 0.85)
+        : camera.position.x - renderLimit * (0.55 + Math.random() * 0.4);
+    const startZ = camera.position.z + (Math.random() * 2 - 1) * (renderLimit * 0.85);
+
+    cloud.position.set(startX, tier.y, startZ);
+    cloud.userData = {
+        tier,
+        speed: tier.speed,
+        mat,
+        fadingOut: false
+    };
+    scene.add(cloud);
+    clouds.push(cloud);
+}
+
+function updateClouds(dt) {
+    const isMorningPhase = state.dayTime < 24;
+    if (isMorningPhase && !wasMorningPhase) {
+        rollMorningWeather(false);
+    }
+    wasMorningPhase = isMorningPhase;
+
+    const renderLimit = (scene.fog && scene.fog.far) ? scene.fog.far : camera.far;
+
+    // Top up to targetCount when not Clear
+    if (currentWeather.targetCount > 0 && clouds.length < currentWeather.targetCount) {
+        const needed = Math.min(4, currentWeather.targetCount - clouds.length);
+        for (let n = 0; n < needed; n++) {
+            const tier = CLOUD_TIERS[(clouds.length + n) % CLOUD_TIERS.length];
+            spawnCloud(tier, false);
+        }
+    }
+
+    for (let i = clouds.length - 1; i >= 0; i--) {
+        const c = clouds[i];
+        // Move east (+X)
+        c.position.x += c.userData.speed * dt;
+
+        if (c.userData.fadingOut) {
+            c.userData.mat.opacity -= dt * 0.25;
+            if (c.userData.mat.opacity <= 0) {
+                scene.remove(c);
+                c.userData.mat.dispose();
+                clouds.splice(i, 1);
+                continue;
+            }
+        }
+
+        const dx = c.position.x - camera.position.x;
+        const dz = c.position.z - camera.position.z;
+        if (Math.hypot(dx, dz) > renderLimit) {
+            const tier = c.userData.tier;
+            scene.remove(c);
+            c.userData.mat.dispose();
+            clouds.splice(i, 1);
+
+            if (!c.userData.fadingOut && clouds.length < currentWeather.targetCount) {
+                spawnCloud(tier, false);
+            }
+        }
+    }
+}
+
 // --- START & GAME OVER ---
 function togglePause() {
     if (!state.isPlaying || state.isGameOver) return;
@@ -1396,16 +1598,30 @@ function startGame() {
     state.ammo = state.maxAmmo;
     state.bulletInventory = 64;
     state.dayTime = 0;
+    wasMorningPhase = true;
+    clouds.forEach(c => {
+        scene.remove(c);
+        if (c.userData && c.userData.mat) c.userData.mat.dispose();
+    });
+    clouds = [];
+    rollMorningWeather(isFirstMorningDeploy);
+    isFirstMorningDeploy = false;
     state.chestSpawnTimer = 1.5;
     hpChestSpawnTimer = 4.0;
     state.enemiesRemainingToSpawn = 5;
     state.spawnTimer = 1;
 
-    // Clear old enemies & chests
+    // Clear old enemies, chests, & alert banners
     enemies.forEach(e => scene.remove(e));
     enemies = [];
     chests.forEach(c => scene.remove(c));
     chests = [];
+    Object.keys(alertTimeouts).forEach((id) => {
+        clearTimeout(alertTimeouts[id]);
+        delete alertTimeouts[id];
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+    });
 
     updateHUD();
     syncMobileModeUI();
@@ -1433,6 +1649,13 @@ function gameOver() {
     document.getElementById('final-kills').textContent = state.kills;
     document.getElementById('final-score').textContent = state.score;
 
+Object.keys(alertTimeouts).forEach((id) => {
+        clearTimeout(alertTimeouts[id]);
+        delete alertTimeouts[id];
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+    });
+
     document.getElementById('hud').classList.add('hidden');
     document.getElementById('crosshair').classList.add('hidden');
     document.getElementById('gameover-overlay').classList.remove('hidden');
@@ -1454,6 +1677,11 @@ function syncMobileModeUI() {
         mobileBtn.classList.toggle('border-slate-600', !state.mobileMode);
         mobileBtn.classList.toggle('text-slate-200', !state.mobileMode);
     }
+
+    const howToPlayBtn = document.getElementById('how-to-play-btn');
+    if (howToPlayBtn) {
+        howToPlayBtn.classList.remove('hidden');
+    }
 }
 // --- INPUT & EVENT LISTENERS ---
 function setupEvents() {
@@ -1469,6 +1697,26 @@ function setupEvents() {
         state.mobileMode = !state.mobileMode;
         syncMobileModeUI();
     });
+    const howToPlayBtn = document.getElementById('how-to-play-btn');
+    const howToPlayModal = document.getElementById('how-to-play-modal');
+    const closeHowToPlayBtn = document.getElementById('close-how-to-play-btn');
+    if (howToPlayBtn && howToPlayModal) {
+        howToPlayBtn.addEventListener('click', () => {
+            howToPlayModal.classList.remove('hidden');
+        });
+    }
+    if (closeHowToPlayBtn && howToPlayModal) {
+        closeHowToPlayBtn.addEventListener('click', () => {
+            howToPlayModal.classList.add('hidden');
+        });
+    }
+    if (howToPlayModal) {
+        howToPlayModal.addEventListener('click', (e) => {
+            if (e.target === howToPlayModal) {
+                howToPlayModal.classList.add('hidden');
+            }
+        });
+    }
     document.getElementById('start-btn').addEventListener('click', startGame);
     document.getElementById('restart-btn').addEventListener('click', startGame);
     syncMobileModeUI();
