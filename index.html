@@ -193,14 +193,14 @@
                 </div>
             </div>
 
-            <!-- Bottom Arrow Buttons (20% Bigger, Expands Right & Top) -->
-            <div id="hud-arrow-pad" class="hidden fixed bottom-4 left-[28%] grid-cols-3 gap-2 w-[349px] h-[299px] opacity-95 shrink-0">
+            <!-- Bottom Arrow Buttons (15% Smaller, Expands Right & Top) -->
+            <div id="hud-arrow-pad" class="hidden fixed bottom-4 left-[28%] grid-cols-3 gap-2 w-[297px] h-[254px] opacity-95 shrink-0">
                 <div></div>
-                <button id="btn-up" type="button" class="touch-btn bg-slate-800/90 border-2 border-slate-500 rounded-xl text-white font-bold text-xl flex items-center justify-center">▲</button>
+                <button id="btn-up" type="button" class="touch-btn bg-slate-800/90 border-2 border-slate-500 rounded-xl text-white font-bold text-lg flex items-center justify-center">▲</button>
                 <div></div>
-                <button id="btn-left" type="button" class="touch-btn bg-slate-800/90 border-2 border-slate-500 rounded-xl text-white font-bold text-xl flex items-center justify-center">◀</button>
-                <button id="btn-down" type="button" class="touch-btn bg-slate-800/90 border-2 border-slate-500 rounded-xl text-white font-bold text-xl flex items-center justify-center">▼</button>
-                <button id="btn-right" type="button" class="touch-btn bg-slate-800/90 border-2 border-slate-500 rounded-xl text-white font-bold text-xl flex items-center justify-center">▶</button>
+                <button id="btn-left" type="button" class="touch-btn bg-slate-800/90 border-2 border-slate-500 rounded-xl text-white font-bold text-lg flex items-center justify-center">◀</button>
+                <button id="btn-down" type="button" class="touch-btn bg-slate-800/90 border-2 border-slate-500 rounded-xl text-white font-bold text-lg flex items-center justify-center">▼</button>
+                <button id="btn-right" type="button" class="touch-btn bg-slate-800/90 border-2 border-slate-500 rounded-xl text-white font-bold text-lg flex items-center justify-center">▶</button>
             </div>
             <!-- Ammo & Weapon -->
             <div class="bg-slate-900/80 border-2 border-slate-700 rounded-xl px-4 py-3 backdrop-blur-sm text-right shrink-0">
@@ -386,6 +386,17 @@ const CHEST_TIERS = [
     { name: 'Purple', color: 0xa855f7, bullets: 64, weight: 1 }
 ];
 const TOTAL_CHEST_WEIGHT = CHEST_TIERS.reduce((sum, t) => sum + t.weight, 0);
+
+// HP Chest Tiers: Black is 2x rarer than Red (1024 / 2 = 512), then each higher tier is 2x rarer
+const HP_CHEST_TIERS = [
+    { name: 'Black', color: 0x111827, hp: 1, weight: 512 },
+    { name: 'Brown', color: 0x78350f, hp: 2, weight: 256 },
+    { name: 'Grey', color: 0x6b7280, hp: 4, weight: 128 },
+    { name: 'White', color: 0xf8fafc, hp: 8, weight: 64 }
+];
+const TOTAL_HP_CHEST_WEIGHT = HP_CHEST_TIERS.reduce((sum, t) => sum + t.weight, 0);
+const MAX_HP_CHESTS = 8;
+let hpChestSpawnTimer = 4.0;
 let isFiring = false;
 let isPointerLocked = false;
 let lastTouchX = 0, lastTouchY = 0;
@@ -811,6 +822,32 @@ function spawnEnemy() {
     enemies.push(group);
 }
 
+// --- ENEMY COLLISION CHECK ---
+function checkEnemyCollision(x, z, currentEnemy) {
+    const enemyRadius = 0.55;
+    const enemyBox = new THREE.Box3(
+        new THREE.Vector3(x - enemyRadius, 0.1, z - enemyRadius),
+        new THREE.Vector3(x + enemyRadius, 2.0, z + enemyRadius)
+    );
+
+    for (let i = 0; i < obstacles.length; i++) {
+        if (enemyBox.intersectsBox(obstacles[i])) {
+            return true;
+        }
+    }
+
+    for (let j = 0; j < enemies.length; j++) {
+        const other = enemies[j];
+        if (other === currentEnemy) continue;
+        const minDist = enemyRadius * 1.6;
+        if (Math.hypot(x - other.position.x, z - other.position.z) < minDist) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 // --- ENEMY UPDATE ---
 function updateEnemies(dt, now) {
     for (let i = 0; i < enemies.length; i++) {
@@ -831,8 +868,17 @@ function updateEnemies(dt, now) {
             e.rotation.y = Math.atan2(dx, dz);
             const moveDist = e.userData.speed * dt;
             if (dist > 1.4) {
-                e.position.x += (dx / dist) * moveDist;
-                e.position.z += (dz / dist) * moveDist;
+                const stepX = (dx / dist) * moveDist;
+                const stepZ = (dz / dist) * moveDist;
+                const nextX = e.position.x + stepX;
+                const nextZ = e.position.z + stepZ;
+
+                if (!checkEnemyCollision(nextX, e.position.z, e)) {
+                    e.position.x = nextX;
+                }
+                if (!checkEnemyCollision(e.position.x, nextZ, e)) {
+                    e.position.z = nextZ;
+                }
             }
         }
 
@@ -865,7 +911,8 @@ function updateEnemies(dt, now) {
 
 // --- LOOT CHEST SPAWNER ---
 function spawnChest() {
-    if (chests.length >= 8) return; // Cap active chests
+    const activeAmmoChests = chests.filter(ch => !ch.userData.isHpChest).length;
+    if (activeAmmoChests >= 8) return; // Cap active ammo chests
 
     // Weighted random selection (4x rarer per tier)
     let r = Math.random() * TOTAL_CHEST_WEIGHT;
@@ -904,12 +951,80 @@ function spawnChest() {
 
     group.position.set(x, 0, z);
     group.userData = {
+        isHpChest: false,
         tier,
         life: 20 // 20 seconds before disappearing
     };
 
     scene.add(group);
     chests.push(group);
+}
+
+// --- HP CHEST SPAWNER (max 8 active HP chests, 20s lifetime) ---
+function spawnHpChest() {
+    const activeHpChests = chests.filter(ch => ch.userData.isHpChest).length;
+    if (activeHpChests >= MAX_HP_CHESTS) return;
+
+    let r = Math.random() * TOTAL_HP_CHEST_WEIGHT;
+    let tier = HP_CHEST_TIERS[0];
+    for (const t of HP_CHEST_TIERS) {
+        if (r < t.weight) {
+            tier = t;
+            break;
+        }
+        r -= t.weight;
+    }
+
+    const group = new THREE.Group();
+    const mat = new THREE.MeshLambertMaterial({ color: tier.color });
+    const crossMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
+
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.9), mat);
+    box.position.y = 0.45;
+    box.castShadow = true;
+    box.userData = { isChest: true, chestRef: group };
+    group.add(box);
+
+    const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.36, 0.08), crossMat);
+    vBar.position.set(0, 0.48, 0.47);
+    vBar.userData = { isChest: true, chestRef: group };
+    group.add(vBar);
+
+    const hBar = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.08), crossMat);
+    hBar.position.set(0, 0.48, 0.47);
+    hBar.userData = { isChest: true, chestRef: group };
+    group.add(hBar);
+
+    let x, z;
+    let tries = 0;
+    do {
+        x = (Math.random() - 0.5) * 58;
+        z = (Math.random() - 0.5) * 58;
+        tries++;
+    } while (checkCollision(x, z) && tries < 25);
+
+    group.position.set(x, 0, z);
+    group.userData = {
+        isHpChest: true,
+        tier,
+        life: 20 // Same 20-second rule as all chests
+    };
+
+    scene.add(group);
+    chests.push(group);
+}
+
+function collectChest(chestGroup) {
+    if (chestGroup.userData.isHpChest) {
+        state.health = Math.min(state.maxHealth, state.health + chestGroup.userData.tier.hp);
+    } else {
+        state.bulletInventory += chestGroup.userData.tier.bullets;
+    }
+    spawnParticles(chestGroup.position.clone().add(new THREE.Vector3(0, 0.6, 0)), chestGroup.userData.tier.color, 10);
+    if (audioReady) synthReload.triggerAttackRelease('G5', '32n');
+    scene.remove(chestGroup);
+    chests = chests.filter(c => c !== chestGroup);
+    updateHUD();
 }
 
 // --- SHOOTING MECHANICS ---
@@ -935,16 +1050,10 @@ function shoot() {
 
     if (chestHits.length > 0 && chestHits[0].distance < 25) {
         const chestGroup = chestHits[0].object.userData.chestRef;
-        state.bulletInventory += chestGroup.userData.tier.bullets;
-        spawnParticles(chestGroup.position.clone().add(new THREE.Vector3(0, 0.6, 0)), chestGroup.userData.tier.color, 10);
-        if (audioReady) synthReload.triggerAttackRelease('G5', '32n');
-        scene.remove(chestGroup);
-        chests = chests.filter(c => c !== chestGroup);
+        collectChest(chestGroup);
         state.lastShotTime = now;
-        updateHUD();
         return; // Don't spend a bullet when collecting a chest
     }
-
     state.lastShotTime = now;
     state.ammo--;
     updateHUD();
@@ -1143,6 +1252,13 @@ function animate() {
             spawnChest();
             state.chestSpawnTimer = 2 + Math.random() * 2;
         }
+
+        // HP Chest Spawner (max 8 active)
+        hpChestSpawnTimer -= dt;
+        if (hpChestSpawnTimer <= 0) {
+            spawnHpChest();
+            hpChestSpawnTimer = 3.5 + Math.random() * 2.5;
+        }
     }
 
     renderer.render(scene, camera);
@@ -1199,12 +1315,7 @@ function updateChests(dt) {
         // Collect chest when walking near it
         const dist = Math.hypot(camera.position.x - ch.position.x, camera.position.z - ch.position.z);
         if (dist < 2.2) {
-            state.bulletInventory += ch.userData.tier.bullets;
-            spawnParticles(ch.position.clone().add(new THREE.Vector3(0, 0.6, 0)), ch.userData.tier.color, 10);
-            if (audioReady) synthReload.triggerAttackRelease('G5', '32n');
-            scene.remove(ch);
-            chests.splice(i, 1);
-            updateHUD();
+            collectChest(ch);
             continue;
         }
 
@@ -1286,6 +1397,7 @@ function startGame() {
     state.bulletInventory = 64;
     state.dayTime = 0;
     state.chestSpawnTimer = 1.5;
+    hpChestSpawnTimer = 4.0;
     state.enemiesRemainingToSpawn = 5;
     state.spawnTimer = 1;
 
